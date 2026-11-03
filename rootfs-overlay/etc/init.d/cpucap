@@ -1,0 +1,18 @@
+#!/sbin/openrc-run
+description="Cap the big CPU cluster frequency"
+start() {
+	. /etc/conf.d/cpucap
+	[ -n "$BIG_MAX" ] || return 0
+	for c in 2 3; do
+		f=/sys/devices/system/cpu/cpu$c/cpufreq/scaling_max_freq
+		[ -w "$f" ] || { eend 1 "cpu$c has no cpufreq"; return 1; }
+		echo "$BIG_MAX" > "$f" || return 1
+	done
+}
+stop() {
+	for c in 2 3; do
+		d=/sys/devices/system/cpu/cpu$c/cpufreq
+		[ -r $d/cpuinfo_max_freq ] && cat $d/cpuinfo_max_freq > $d/scaling_max_freq
+	done
+	return 0
+}
