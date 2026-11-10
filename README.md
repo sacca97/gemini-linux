@@ -34,7 +34,7 @@ change (see [`docs/kernel.md`](docs/kernel.md)).
 | `rootfs-overlay/` | Services and settings applied to the image |
 | `scripts/` | Build, boot-test, and update tooling |
 | `tests/` | On-device smoke test, charging test plan |
-| `docs/` | [Install](docs/install.md), [kernel](docs/kernel.md), [bring-up findings](docs/bringup-findings.md), [recovery](docs/recovery.md) |
+| `docs/` | [Install](docs/install.md), [eduroam](docs/eduroam.md), [kernel](docs/kernel.md), [bring-up findings](docs/bringup-findings.md), [recovery](docs/recovery.md) |
 
 ## Build
 
