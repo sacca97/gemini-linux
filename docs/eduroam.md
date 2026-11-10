@@ -5,9 +5,9 @@ institutional account, and the phone must verify the RADIUS server's certificate
 NetworkManager and `wpa_supplicant` on the image already support it; the work is getting
 the right settings and installing one profile.
 
-**Status:** profile installed and checked offline (supplicant support, certificates,
-clock). The first real connection has not been tested yet, because the phone was not
-within eduroam coverage. See "Result" at the end once that is filled in.
+**Status:** working. The phone joined eduroam on 2026-11-10 and has internet (see "Result").
+It needed two things: the profile below, and this phone's own Wi-Fi board data
+(section 3), without which the radio could not even see eduroam.
 
 ## 1. Get your institution's settings
 
@@ -70,15 +70,58 @@ method=auto
 * Connections autoconnect by default, so the phone joins whichever known network it can
   see. The regulatory domain is set in `/etc/modprobe.d/cfg80211-regdom.conf`.
 
-## 3. What was checked before going to the hotspot
+## 3. The radio needs this phone's own board data
 
-* `wpa_supplicant` 2.11 on the phone has TTLS, PEAP, MS-CHAPv2 and PAP.
-* The phone clock was in sync (chrony); certificate checks fail if it is far off.
+**Symptom.** The phone sat next to a laptop that saw eduroam on five access points (2.4 and
+5 GHz) and saw none of them. It saw two networks in total, none on 5 GHz, and its link to
+the home access point was `-84 dBm` at `MCS 0` / 1 Mbit/s.
+
+**Cause.** The Wi-Fi chip (QCA6174, `ath10k`) needs a board data file with this device's
+radio calibration. The kernel's `board-2.bin` has no entry for this phone
+(`failed to fetch board data ... from board-2.bin` in `dmesg`), so it falls back to a generic
+`board.bin`, which works badly on this hardware.
+
+**Fix.** The original Android partitions are still on the phone. The `modem` partition holds
+the vendor's board data, `modem/image/bdwlan30.bin` (8,124 bytes, differs from the generic
+file in 2,885 bytes). Installing it as the board file changed the result at once:
+
+| | generic board data | phone's own board data |
+|---|---|---|
+| Visible networks | 2, all 2.4 GHz | 18 in one scan, 2.4 and 5 GHz, including eduroam |
+| Home access point (2.4 GHz) | -84 dBm, MCS 0, 1 Mbit/s rx | its 5 GHz network is now visible too |
+| eduroam (5 GHz, channel 52) | not visible | -61 dBm, rx 243 Mbit/s, tx 200 Mbit/s |
+
+To repeat it:
+
+```sh
+scripts/pull-stock-firmware.sh      # copies the files to .build/firmware/ (read-only mounts)
+scripts/make-images.sh              # installs board.bin into the image
+```
+
+On an already installed phone, put the file where the kernel looks first (a plain file wins
+over the packaged `.zst`) and reload the driver:
+
+```sh
+sudo install -m 644 board.bin /lib/firmware/ath10k/QCA6174/hw3.0/board.bin
+sudo rc-service networkmanager stop
+sudo modprobe -r ath10k_pci ath10k_core && sudo modprobe ath10k_pci
+sudo rc-service networkmanager start
+```
+
+Delete the file and reload again to go back. These files are Qualcomm/Xiaomi property, so
+they stay in the gitignored `.build/` folder and are never committed.
+
+The same partitions hold the stock Bluetooth firmware (`bluetooth/image/btfw32.tlv`,
+`btnv32.bin`). The script copies them too, for comparison; they are not used yet.
+
+## 4. Checked before the first connection
+
+* `wpa_supplicant` 2.11 has TTLS, PEAP, MS-CHAPv2 and PAP.
+* The clock was in sync (chrony); certificate checks fail if it is far off.
 * The profile loads in NetworkManager with the expected EAP method, inner method, CA and
   server name (`nmcli -s connection show eduroam`).
-* The QCA6174 radio supports 5 GHz, so it can join either band.
 
-## 4. Verify and debug
+## 5. Verify and debug
 
 ```sh
 sudo nmcli dev wifi rescan; nmcli dev wifi list | grep eduroam
@@ -100,10 +143,11 @@ logread | grep -iE 'eduroam|wpa_supplicant|EAP|CTRL-EVENT|TLS|certificate'
 | `CTRL-EVENT-EAP-FAILURE` after `TLS: ... certificate` | wrong CA file or `domain-suffix-match` |
 | `EAP-MSCHAPV2` / `reject` with no TLS error | wrong inner method, identity or password |
 | `CTRL-EVENT-SSID-TEMP-DISABLED ... reason=CONN_FAILED` | repeated auth failure; fix, then `nmcli connection up eduroam` |
+| no eduroam in the scan although other devices see it | board data (section 3) |
 | connects, no IP | DHCP problem on the access point; try the other band |
 | IP but no DNS | check `/etc/resolv.conf`; eduroam serves DNS by DHCP |
 
-## 5. Reaching the phone on eduroam
+## 6. Reaching the phone on eduroam
 
 eduroam normally isolates clients from each other, so SSH to the phone's eduroam address
 from another device often does not work. Keep using the USB link
@@ -111,4 +155,13 @@ from another device often does not work. Keep using the USB link
 
 ## Result
 
-(Not yet tested on a real eduroam network.)
+Tested 2026-11-10, phone on the USB link to a laptop in range of eduroam:
+
+* NetworkManager picked `eduroam` by itself after the driver reload; TTLS/PAP was accepted
+  with the pinned server name and the CA bundle from the installer.
+* Associated to a 5 GHz access point (channel 52) at -61 dBm.
+* DHCP address `172.24.13.148/16`, default route through `172.24.2.4`.
+* DNS resolves, `ping 1.1.1.1` answers in 17-21 ms with no loss, and an HTTPS request to
+  `example.org` returns the page.
+
+Not tested: roaming between access points, a reboot on eduroam, a long run.

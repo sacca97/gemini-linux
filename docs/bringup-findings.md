@@ -71,7 +71,7 @@ on real hardware. A reboot fixes it about 90 % of the time.
 - Display: only ~5 `pp done time out, lm=2` messages per boot (at boot, 3 when the panel blanks, 1 on wake). Harmless; the command-mode panel misses its frame-done signal across on/off transitions.
 - DSPs: `adsp` and `slpi` run and are unused on a headless server. Stopping them saved only ~1-2 C and ~7 mA, so it is not automated. The modem stays offline.
 - Camera and audio modules are blacklisted from autoload (`/etc/modprobe.d/headless-blacklist.conf`); remove lines to re-enable.
-- Wi-Fi: QCA6174 on PCIe, `ath10k`, fallback `board.bin`. Regulatory domain FR, power save off.
+- Wi-Fi: QCA6174 on PCIe, `ath10k`. The generic fallback `board.bin` gives a very weak radio (-84 dBm next to the access point, no 5 GHz); the phone's own `modem/image/bdwlan30.bin` fixes it (`scripts/pull-stock-firmware.sh`, `docs/eduroam.md`). Regulatory domain FR, power save off.
 - Access: `ssh sacca@172.16.42.1`; the password is in `.build/credentials/user-password.txt` and also works for `sudo`. SSH password login is enabled in the overlay as a temporary measure. After each flash, remove the stale host key: `ssh-keygen -f ~/.ssh/known_hosts.gemini -R 172.16.42.1`.
 
 ## Battery bypass

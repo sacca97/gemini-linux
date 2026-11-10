@@ -48,6 +48,14 @@ docker run --rm --privileged --security-opt label=disable --user root \
         done
         chown 0:0 /mnt/root/usr/local/bin/battery-mode /mnt/root/usr/local/bin/battery-mode.sh /mnt/root/usr/local/bin/wifi-guard.sh /mnt/root/etc/conf.d/battery-mode /mnt/root/etc/conf.d/cpucap
         chown -R 0:0 /mnt/root/etc/NetworkManager/conf.d /mnt/root/etc/ssh/sshd_config.d /mnt/root/etc/modprobe.d
+        # Wi-Fi board data of this phone (scripts/pull-stock-firmware.sh). Without it ath10k
+        # falls back to a generic board file and the radio is barely usable.
+        if [ -f /build/firmware/board.bin ]; then
+            install -m 644 -o 0 -g 0 /build/firmware/board.bin /mnt/root/lib/firmware/ath10k/QCA6174/hw3.0/board.bin
+            echo "installed the stock Wi-Fi board data"
+        else
+            echo "WARN: no .build/firmware/board.bin - run scripts/pull-stock-firmware.sh first (weak Wi-Fi otherwise)"
+        fi
         # Tailscale: the daemon starts at boot, you join a tailnet with `sudo tailscale up`
         if [ -x /mnt/root/etc/init.d/tailscale ]; then
             chown 0:0 /mnt/root/etc/init.d/tailscale

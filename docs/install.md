@@ -23,8 +23,15 @@ is lost. Read [`recovery.md`](recovery.md) before you start, and keep a known-go
 ```sh
 scripts/setup-build.sh
 scripts/build.sh
+scripts/pull-stock-firmware.sh   # once the phone runs Linux (see below); skip on a first install
 scripts/make-images.sh
 ```
+
+`pull-stock-firmware.sh` copies the phone's own Wi-Fi board data from its original Android
+partitions (`modem`, `bluetooth`), which the `boot` and `userdata` flashes do not touch. It
+needs SSH access to a running Linux system on the phone, so on a first install: flash and boot
+without it, run the script, then run `make-images.sh` again (or install the file live, see
+[`eduroam.md`](eduroam.md)). Without the board data the radio is very weak.
 
 You get:
 
