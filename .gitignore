@@ -2,3 +2,5 @@
 __pycache__/
 artifacts/
 research/
+# Qualcomm firmware and the reverse-engineering work derived from it: local only
+qualcomm-re/
