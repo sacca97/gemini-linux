@@ -1,0 +1,46 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tommaso Sacchetti <noreply@example.invalid>
+Date: Sun, 27 Dec 2026 20:00:00 +0100
+Subject: [PATCH] arm64: dts: msm8996-xiaomi-gemini: drop the CPU OPPs above
+ 1632 MHz
+
+On a Xiaomi Mi 5 the performance cluster follows cpufreq up to 1632 MHz.
+From 1708.8 MHz on, every tested step runs at half the requested rate:
+
+  requested  measured
+  1555 MHz   1557 MHz
+  1632 MHz   1634 MHz
+  1708 MHz    853 MHz
+  1824 MHz    911 MHz
+  1996 MHz    998 MHz
+
+The CPU supply is not scaled by the kernel, and the clock probably gets
+divided because the voltage is too low for these rates; that is not
+confirmed. Until the supply can be scaled, remove the OPPs that make the
+CPU slower while the scheduler believes it is faster.
+---
+--- a/arch/arm64/boot/dts/qcom/msm8996-xiaomi-gemini.dts	2026-12-27 19:41:41
++++ b/arch/arm64/boot/dts/qcom/msm8996-xiaomi-gemini.dts	2026-12-27 19:41:41
+@@ -132,6 +132,22 @@
+ 
+ &mdss_dsi0_out {
+ 	remote-endpoint = <&panel_in>;
++};
++
++/*
++ * Nothing scales the CPU supply yet. Above 1632 MHz the performance cluster
++ * runs at half the requested rate, so these OPPs are slower, not faster.
++ */
++&cluster1_opp {
++	/delete-node/ opp-1708800000;
++	/delete-node/ opp-1785600000;
++	/delete-node/ opp-1804800000;
++	/delete-node/ opp-1824000000;
++	/delete-node/ opp-1900800000;
++	/delete-node/ opp-1920000000;
++	/delete-node/ opp-1996800000;
++	/delete-node/ opp-2073600000;
++	/delete-node/ opp-2150400000;
+ };
+ 
+ &hsusb_phy1 {
