@@ -6,7 +6,7 @@ maintainer="Tommaso Sacchetti <noreply@example.invalid>"
 _flavor="postmarketos-qcom-msm8996"
 pkgname=linux-$_flavor
 pkgver=6.19.5
-pkgrel=106
+pkgrel=107
 pkgdesc="Kernel close to mainline with extra patches for Qualcomm MSM8996 devices"
 arch="aarch64"
 _carch="arm64"
@@ -49,8 +49,10 @@ source="
 	0012-arm64-dts-msm8996-xiaomi-gemini-add-the-loudspeaker.patch
 	0013-power-supply-qcom-smbchg-keep-charging-on-a-DCP-when.patch
 	0014-usb-tusb320-dwc3-prefer-device-mode-on-a-dual-role-p.patch
-	0015-arm64-dts-msm8996-xiaomi-gemini-drop-the-CPU-OPPs-ab.patch
+	0015-clk-qcom-cpu-8996-move-off-the-ACD-leg-while-the-PLL.patch
 	0016-ASoC-qdsp6-q6asm-dai-close-a-stopped-stream-in-prepa.patch
+	0017-slimbus-qcom-ngd-ctrl-Implement-disable_stream-callb.patch
+	0018-ASoC-qcom-q6asm-Reset-PCM-positions-when-preparing-a.patch
 "
 builddir="$srcdir/linux-$_tag"
 
@@ -96,6 +98,8 @@ e367433b091e46c3866bc303e553178b3d916b31f9d10cec7f4aa2b5c27191009c71be7b262a9838
 113c29192ca66546cdb3c95c673d610e8ccf25373e68d754619c57ccea197ffc59e9f2d6acda9518252e2bd34ee27f98c515a8ec722d801062e5a6f4faaf1da5  0012-arm64-dts-msm8996-xiaomi-gemini-add-the-loudspeaker.patch
 2e33b774501c48a776b207e820596e2f77ce2c2194d9a46d27ec8ac7c64ad00523789e156379348025f1bf34cf2f3b99244c5d379b3c32c32d00d500b51ebcae  0013-power-supply-qcom-smbchg-keep-charging-on-a-DCP-when.patch
 c8ce140d711d16242b3f61282020d4f2b3327ae1ad712e6f0a8de8808ebd8b80694d011e2eb7ab3146d4f56f71a49743f110649fa5073399fcdd353aaee6eb18  0014-usb-tusb320-dwc3-prefer-device-mode-on-a-dual-role-p.patch
-1c81cdbed4bdeaae847d069d2f750e81c0c2453b941815d0dccb63980b90b3b9d80544b4e5b8b29d15d6c2df711321506f8732922733dd7c50871f69931ba39a  0015-arm64-dts-msm8996-xiaomi-gemini-drop-the-CPU-OPPs-ab.patch
+1e19278dccb3aa59417f37beb1aeafaefad68faa022d05dd789f3c4c00d1eaf1154eb2ff5bdd11a3700ae943c29ae2e9614d6ff6d2528d5cffac03d7809acd36  0015-clk-qcom-cpu-8996-move-off-the-ACD-leg-while-the-PLL.patch
 1aadba667b0842c990102eb34ad71b360fba82729527a9735af8d3cb29300db578ca49cec516d0969309d2f98997a1f791dd09c3ba8af489693c9a2598612dd1  0016-ASoC-qdsp6-q6asm-dai-close-a-stopped-stream-in-prepa.patch
+bc0a63ce7254b8ee85d0c7ebf1265deccd3dc19d32e75757410f3ef9affa17a9314b7ab10a50ddef4b7cdae385bfd855c1734d301cd02250fadb91fc97066af8  0017-slimbus-qcom-ngd-ctrl-Implement-disable_stream-callb.patch
+78fcf5b31df3c09db24f1ce690ade1eeb5f8e5db20b6833f6f02dfc9f4aa07daf2276f9fde7c077142037216443337c4f1498c95a12e543872b4d498b51bec67  0018-ASoC-qcom-q6asm-Reset-PCM-positions-when-preparing-a.patch
 "

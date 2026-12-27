@@ -1,0 +1,87 @@
+From 69ead47d97b2b9347772d9000f33fc2b39d4601c Mon Sep 17 00:00:00 2001
+From: Dmitry Baryshkov <dmitry.baryshkov@oss.qualcomm.com>
+Date: Mon, 19 Oct 2026 16:41:04 +0300
+Subject: [PATCH] clk: qcom: cpu-8996: move off the ACD leg while the PLL
+ speeds up
+
+The MSM8996 CPU clusters sometimes run at half the rate they report
+after going up between two frequencies above 600 MHz, and stay there
+until the cluster drops below 600 MHz. The PLL, the muxes and the rest
+of the cluster clock registers are all as expected: it is the ACD that
+latches at half the rate when the PLL is reprogrammed to a higher rate
+underneath it, and selecting the ACD leg again clears it. The driver
+only moves off the ACD leg when going below 600 MHz.
+
+Like the vendor kernel, run from PLL/2 while the PLL goes up and return
+to the ACD leg afterwards. Point the SMUX at PLL/2 at probe time instead
+of XO, so that the cluster does not drop to 19.2 MHz on the first such
+switch.
+
+Fixes: 03e342dc45c9 ("clk: qcom: Add CPU clock driver for msm8996")
+Reported-by: Christopher Obbard <christopher.obbard@linaro.org>
+Signed-off-by: Dmitry Baryshkov <dmitry.baryshkov@oss.qualcomm.com>
+Acked-by: Konrad Dybcio <konrad.dybcio@oss.qualcomm.com>
+Link: https://patch.msgid.link/20261019-msm8998-fix-clocks-v1-5-370949e4d8a0@oss.qualcomm.com
+Signed-off-by: Bjorn Andersson <andersson@kernel.org>
+(cherry picked from commit 69ead47d97b2b9347772d9000f33fc2b39d4601c)
+---
+ drivers/clk/qcom/clk-cpu-8996.c | 25 ++++++++++++++++++-------
+ 1 file changed, 18 insertions(+), 7 deletions(-)
+
+diff --git a/drivers/clk/qcom/clk-cpu-8996.c b/drivers/clk/qcom/clk-cpu-8996.c
+index 21d13c0841ed05..f22dd80919faab 100644
+--- a/drivers/clk/qcom/clk-cpu-8996.c
++++ b/drivers/clk/qcom/clk-cpu-8996.c
+@@ -477,9 +477,9 @@ static int qcom_cpu_clk_msm8996_register_clks(struct device *dev,
+ 	regmap_write(regmap, PWRCL_REG_OFFSET + PSCTL_OFFSET, 0x00030005);
+ 	regmap_write(regmap, PERFCL_REG_OFFSET + PSCTL_OFFSET, 0x00030005);
+ 
+-	/* Switch clusters to use the ACD leg */
+-	regmap_write(regmap, PWRCL_REG_OFFSET + MUX_OFFSET, 0x32);
+-	regmap_write(regmap, PERFCL_REG_OFFSET + MUX_OFFSET, 0x32);
++	/* Switch clusters to use the ACD leg, SMUX to PLL/2 for rate changes */
++	regmap_write(regmap, PWRCL_REG_OFFSET + MUX_OFFSET, 0x36);
++	regmap_write(regmap, PERFCL_REG_OFFSET + MUX_OFFSET, 0x36);
+ 
+ 	for (i = 0; i < ARRAY_SIZE(cpu_msm8996_hw_clks); i++) {
+ 		ret = devm_clk_hw_register(dev, cpu_msm8996_hw_clks[i]);
+@@ -542,6 +542,12 @@ static void qcom_cpu_clk_msm8996_acd_init(struct regmap *regmap)
+ 	spin_unlock_irqrestore(&qcom_clk_acd_lock, flags);
+ }
+ 
++static bool cpu_clk_8996_leave_acd(struct clk_notifier_data *cnd)
++{
++	return cnd->old_rate >= DIV_2_THRESHOLD &&
++	       (cnd->new_rate < DIV_2_THRESHOLD || cnd->new_rate > cnd->old_rate);
++}
++
+ static int cpu_clk_notifier_cb(struct notifier_block *nb, unsigned long event,
+ 			       void *data)
+ {
+@@ -558,17 +564,22 @@ static int cpu_clk_notifier_cb(struct notifier_block *nb, unsigned long event,
+ 		 * chaging the parent of PMUX. This can result in pmux getting
+ 		 * clocked twice the expected rate.
+ 		 *
++		 * The ACD may also latch at half the rate when the PLL goes up
++		 * underneath it, until the ACD leg is selected again.
++		 *
+ 		 * Manually switch to PLL/2 here.
+ 		 */
+-		if (cnd->new_rate < DIV_2_THRESHOLD &&
+-		    cnd->old_rate > DIV_2_THRESHOLD)
++		if (cpu_clk_8996_leave_acd(cnd))
+ 			clk_cpu_8996_pmux_set_parent(&cpuclk->clkr.hw, SMUX_INDEX);
+ 
+ 		break;
++	case POST_RATE_CHANGE:
++		if (cnd->new_rate >= DIV_2_THRESHOLD && cpu_clk_8996_leave_acd(cnd))
++			clk_cpu_8996_pmux_set_parent(&cpuclk->clkr.hw, ACD_INDEX);
++		break;
+ 	case ABORT_RATE_CHANGE:
+ 		/* Revert manual change */
+-		if (cnd->new_rate < DIV_2_THRESHOLD &&
+-		    cnd->old_rate > DIV_2_THRESHOLD)
++		if (cpu_clk_8996_leave_acd(cnd))
+ 			clk_cpu_8996_pmux_set_parent(&cpuclk->clkr.hw, ACD_INDEX);
+ 		break;
+ 	default:
