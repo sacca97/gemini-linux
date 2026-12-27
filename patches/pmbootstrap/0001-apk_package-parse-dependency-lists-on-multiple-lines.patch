@@ -1,0 +1,17 @@
+Accept APKINDEX blocks whose "provides" or "depends" list is split over several
+lines, as current apk-tools writes them. Without this pmbootstrap 3.12.1 stops with
+"Key provides specified twice in block" on the Alpine v3.24 community index.
+Same change as pmbootstrap upstream commit c31b6ac7.
+
+--- a/pmb/core/apk_package.py
++++ b/pmb/core/apk_package.py
+@@ -61,6 +61,9 @@ class ApkPackage:
+             if not key:
+                 continue
+             if key in ret:
++                if key in ["provides", "depends"]:
++                    ret[key] += " " + line[2:]
++                    continue
+                 raise RuntimeError(f"Key {key} specified twice in block: {ret}")
+             if key in required_apkindex_keys:
+                 required_found += 1

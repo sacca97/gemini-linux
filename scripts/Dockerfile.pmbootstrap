@@ -62,6 +62,10 @@ RUN git init /opt/pmbootstrap \
     && git checkout --detach FETCH_HEAD \
     && git rev-parse HEAD
 
+# Fixes on top of the pinned commit (see the patch headers).
+COPY patches/pmbootstrap/ /tmp/pmbootstrap-patches/
+RUN cd /opt/pmbootstrap && git apply --verbose /tmp/pmbootstrap-patches/*.patch
+
 # Match the host developer's UID/GID so bind-mounted files stay user-owned.
 RUN groupadd -g "${USER_GID}" builder \
     && useradd -m -u "${USER_UID}" -g "${USER_GID}" -G wheel builder \
