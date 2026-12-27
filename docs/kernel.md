@@ -8,7 +8,7 @@ Everything is reproducible from this repository plus the pinned pmaports checkou
 
 | Package | Source of truth | Notes |
 |---|---|---|
-| `linux-postmarketos-qcom-msm8996` 6.19.5-r102 | `pmaports/device/testing/linux-postmarketos-qcom-msm8996/` (APKBUILD, config) + `patches/kernel/` | Upstream pmOS kernel tag `v6.19.5-msm8996` plus our series |
+| `linux-postmarketos-qcom-msm8996` 6.19.5-r103 | `pmaports/device/testing/linux-postmarketos-qcom-msm8996/` (APKBUILD, config) + `patches/kernel/` | Upstream pmOS kernel tag `v6.19.5-msm8996` plus our series |
 | `device-xiaomi-gemini` 3-r100 | `pmaports/device/testing/device-xiaomi-gemini/` | Selects the LG Display board file (`deviceinfo_dtb`) and loads the panel module in the initramfs |
 
 `pkgrel` is 100 so that our packages always sort above the stock `-r0` of the same
@@ -41,6 +41,7 @@ driver before sending anything upstream.
 | 0011 | ASoC: qcom: apq8096: support the quaternary MI2S playback port | Machine driver | Needs a Signed-off-by |
 | 0012 | arm64: dts: msm8996-xiaomi-gemini: add the loudspeaker | Board | Depends on 0011; needs a Signed-off-by |
 | 0013 | power: supply: qcom-smbchg: keep charging on a DCP when the USB bus suspends | Fix | Not yet tested on the phone; needs a Signed-off-by |
+| 0014 | usb: msm8996-xiaomi: lock the USB-C port to device mode | Board | Disables USB host mode; not yet tested on the phone; needs a Signed-off-by |
 
 Dropped: the PCIe link-retry patch. It was safe but never recovered a natural link
 failure (see `docs/bringup-findings.md`).
