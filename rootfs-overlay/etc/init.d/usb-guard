@@ -1,0 +1,6 @@
+#!/sbin/openrc-run
+description="Repair USB networking and wall charging"
+supervisor=supervise-daemon
+command=/usr/local/bin/usb-guard.sh
+respawn_delay=5
+depend() { after localmount networkmanager; }

@@ -1,0 +1,58 @@
+#!/bin/sh
+# Keep the USB network (SSH on 172.16.42.1) and wall charging alive.
+# - gadget left without a controller, e.g. an interrupted NetworkManager
+#   tethering script: bind it again
+# - cable in a computer but the link never comes up: reconnect the gadget
+# - link up but no address or DHCP server: restore them
+# - wall charger present but the input was switched off: switch it on
+G=/sys/kernel/config/usb_gadget/g1
+CHG=/sys/class/power_supply/qcom-smbchg-usb
+BAT=/sys/class/power_supply/qcom-battery
+IP=172.16.42.1 CLIENT=172.16.42.2
+log() { logger -t usb-guard "$1"; echo "usb-guard: $1" > /dev/kmsg; }
+unbound=0 nolink=0 noip=0 nochg=0 tries=0
+while :; do
+	sleep 5
+	udc=$(ls /sys/class/udc 2>/dev/null | head -n1)
+	port=$(sed -n 's/^POWER_SUPPLY_USB_TYPE=.*\[\(.*\)\].*/\1/p' $CHG/uevent 2>/dev/null)
+	online=$(cat $CHG/online 2>/dev/null)
+	[ "$online" = 1 ] || { port=; tries=0; }
+
+	if [ -n "$udc" ] && [ -d $G ] && [ -z "$(cat $G/UDC)" ]; then unbound=$((unbound + 1)); else unbound=0; fi
+	if [ $unbound -ge 2 ]; then
+		log "gadget had no controller, binding $udc"
+		echo "$udc" > $G/UDC; unbound=0
+	fi
+
+	state=$(cat /sys/class/udc/"$udc"/state 2>/dev/null)
+	case "$port:$state" in
+	SDP:configured|CDP:configured) nolink=0 tries=0 ;;
+	SDP:*|CDP:*) nolink=$((nolink + 1)) ;;
+	*) nolink=0 ;;
+	esac
+	if [ $nolink -ge 4 ] && [ $tries -lt 5 ] && [ -n "$(cat $G/UDC)" ]; then
+		tries=$((tries + 1)) nolink=0
+		log "on a computer port but link is '$state', reconnecting ($tries/5)"
+		echo "" > $G/UDC; sleep 1; echo "$udc" > $G/UDC
+	fi
+
+	if [ "$(cat /sys/class/net/usb0/carrier 2>/dev/null)" = 1 ]; then
+		if ip -4 addr show dev usb0 | grep -q "inet $IP/"; then noip=0; else noip=$((noip + 1)); fi
+		if [ $noip -ge 3 ]; then
+			log "usb0 has no address, adding $IP"
+			ip addr add $IP/16 dev usb0; noip=0
+		fi
+		if [ $noip = 0 ] && ! pidof unudhcpd >/dev/null; then
+			log "starting the DHCP server"
+			unudhcpd -i usb0 -s $IP -c $CLIENT >/dev/null 2>&1 &
+		fi
+	else
+		noip=0
+	fi
+
+	if [ "$port" = DCP ] && [ "$(cat $BAT/status)" = Discharging ]; then nochg=$((nochg + 1)); else nochg=0; fi
+	if [ $nochg -ge 3 ]; then
+		log "wall charger present but not charging, enabling the input"
+		echo 1 > $CHG/online; nochg=0
+	fi
+done
