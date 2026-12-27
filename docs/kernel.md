@@ -8,7 +8,7 @@ Everything is reproducible from this repository plus the pinned pmaports checkou
 
 | Package | Source of truth | Notes |
 |---|---|---|
-| `linux-postmarketos-qcom-msm8996` 6.19.5-r101 | `pmaports/device/testing/linux-postmarketos-qcom-msm8996/` (APKBUILD, config) + `patches/kernel/` | Upstream pmOS kernel tag `v6.19.5-msm8996` plus our series |
+| `linux-postmarketos-qcom-msm8996` 6.19.5-r102 | `pmaports/device/testing/linux-postmarketos-qcom-msm8996/` (APKBUILD, config) + `patches/kernel/` | Upstream pmOS kernel tag `v6.19.5-msm8996` plus our series |
 | `device-xiaomi-gemini` 3-r100 | `pmaports/device/testing/device-xiaomi-gemini/` | Selects the LG Display board file (`deviceinfo_dtb`) and loads the panel module in the initramfs |
 
 `pkgrel` is 100 so that our packages always sort above the stock `-r0` of the same

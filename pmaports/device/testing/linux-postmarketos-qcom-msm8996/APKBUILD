@@ -6,7 +6,7 @@ maintainer="Tommaso Sacchetti <noreply@example.invalid>"
 _flavor="postmarketos-qcom-msm8996"
 pkgname=linux-$_flavor
 pkgver=6.19.5
-pkgrel=101
+pkgrel=102
 pkgdesc="Kernel close to mainline with extra patches for Qualcomm MSM8996 devices"
 arch="aarch64"
 _carch="arm64"
@@ -47,6 +47,7 @@ source="
 	0010-arm64-dts-msm8996-xiaomi-common-clock-the-codec-duri.patch
 	0011-ASoC-qcom-apq8096-support-the-quaternary-MI2S-playba.patch
 	0012-arm64-dts-msm8996-xiaomi-gemini-add-the-loudspeaker.patch
+	0013-power-supply-qcom-smbchg-keep-charging-on-a-DCP-when.patch
 "
 builddir="$srcdir/linux-$_tag"
 
@@ -90,4 +91,5 @@ e367433b091e46c3866bc303e553178b3d916b31f9d10cec7f4aa2b5c27191009c71be7b262a9838
 598a2260c8f0672f89b0e1c7af3c6b89f23afd90733be9f20960d6ae7b5da1a642d1adcf28a048f06d35484a4a3b4b87586f515f7e478dce2596e55131802d2e  0010-arm64-dts-msm8996-xiaomi-common-clock-the-codec-duri.patch
 52eb5c7b57261bdf52635836cb8580948e1bf314c04afff12e55da53bb10e749173e8235bfa28d377771b8fc778dcdbe9be98fd78a09202eb799d78db1988ea1  0011-ASoC-qcom-apq8096-support-the-quaternary-MI2S-playba.patch
 113c29192ca66546cdb3c95c673d610e8ccf25373e68d754619c57ccea197ffc59e9f2d6acda9518252e2bd34ee27f98c515a8ec722d801062e5a6f4faaf1da5  0012-arm64-dts-msm8996-xiaomi-gemini-add-the-loudspeaker.patch
+2e33b774501c48a776b207e820596e2f77ce2c2194d9a46d27ec8ac7c64ad00523789e156379348025f1bf34cf2f3b99244c5d379b3c32c32d00d500b51ebcae  0013-power-supply-qcom-smbchg-keep-charging-on-a-DCP-when.patch
 "
