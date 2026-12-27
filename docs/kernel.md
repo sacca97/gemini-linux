@@ -40,6 +40,7 @@ driver before sending anything upstream.
 | 0010 | arm64: dts: msm8996-xiaomi-common: clock the codec during capture | Bug fix; capture alone recorded silence | Needs a Signed-off-by |
 | 0011 | ASoC: qcom: apq8096: support the quaternary MI2S playback port | Machine driver | Needs a Signed-off-by |
 | 0012 | arm64: dts: msm8996-xiaomi-gemini: add the loudspeaker | Board | Depends on 0011; needs a Signed-off-by |
+| 0013 | power: supply: qcom-smbchg: keep charging on a DCP when the USB bus suspends | Fix | Not yet tested on the phone; needs a Signed-off-by |
 
 Dropped: the PCIe link-retry patch. It was safe but never recovered a natural link
 failure (see `docs/bringup-findings.md`).
