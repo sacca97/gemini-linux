@@ -56,6 +56,10 @@ docker run --rm --privileged --security-opt label=disable --user root \
         else
             echo "WARN: no .build/firmware/board.bin - run scripts/pull-stock-firmware.sh first (weak Wi-Fi otherwise)"
         fi
+        # motion sensor calibration of this phone, from the same script
+        if [ -f /build/firmware/sns.reg ]; then
+            install -D -m 644 -o 0 -g 0 /build/firmware/sns.reg /mnt/root/lib/firmware/qcom/sensors/sns.reg-xiaomi,gemini
+        fi
         # Tailscale: the daemon starts at boot, you join a tailnet with `sudo tailscale up`
         if [ -x /mnt/root/etc/init.d/tailscale ]; then
             chown 0:0 /mnt/root/etc/init.d/tailscale

@@ -6,7 +6,7 @@ maintainer="Tommaso Sacchetti <noreply@example.invalid>"
 _flavor="postmarketos-qcom-msm8996"
 pkgname=linux-$_flavor
 pkgver=6.19.5
-pkgrel=107
+pkgrel=108
 pkgdesc="Kernel close to mainline with extra patches for Qualcomm MSM8996 devices"
 arch="aarch64"
 _carch="arm64"
@@ -53,6 +53,19 @@ source="
 	0016-ASoC-qdsp6-q6asm-dai-close-a-stopped-stream-in-prepa.patch
 	0017-slimbus-qcom-ngd-ctrl-Implement-disable_stream-callb.patch
 	0018-ASoC-qcom-q6asm-Reset-PCM-positions-when-preparing-a.patch
+	0019-slimbus-qcom-ngd-ctrl-fix-OF-node-refcount.patch
+	0020-slimbus-qcom-ngd-ctrl-Fix-up-platform_driver-registr.patch
+	0021-slimbus-qcom-ngd-ctrl-Fix-probe-error-path-ordering.patch
+	0022-slimbus-qcom-ngd-ctrl-Correct-PDR-and-SSR-cleanup-ow.patch
+	0023-slimbus-qcom-ngd-ctrl-Register-callbacks-after-creat.patch
+	0024-slimbus-qcom-ngd-ctrl-Initialize-controller-resource.patch
+	0025-slimbus-qcom-ngd-ctrl-Balance-pm_runtime-enablement-.patch
+	0026-slimbus-qcom-ngd-ctrl-Avoid-ABBA-on-tx_lock-ctrl-loc.patch
+	0027-slimbus-qcom-ngd-ctrl-Fix-potential-DMA-buffer-leaks.patch
+	0028-ASoC-codecs-wcd9335-disconnect-TX-ports-after-the-DSP.patch
+	0029-arm64-dts-qcom-msm8996-describe-the-crypto-BAM.patch
+	0030-arm64-dts-qcom-msm8996-xiaomi-common-keep-modem-memor.patch
+	0031-PCI-qcom-wait-for-the-endpoint-before-link-training-o.patch
 "
 builddir="$srcdir/linux-$_tag"
 
@@ -83,7 +96,7 @@ package() {
 }
 sha512sums="
 dd30dd113ad9f0b4ab3771ea655de2becce7ddaf5066d2f860b7bb1eb78573137313191d9da740b152348f9f89894ace2bb94fb195e340f7b6dabedeebbc929f  linux-v6.19.5-msm8996.tar.gz
-ab49033bc5715c8945206552a7549c72491ae9736b18fc8f047e9d57154fb031a788c5eb6f65b29a40654bc336542558ecb056253be9eb23bf119c07be93307e  config-postmarketos-qcom-msm8996.aarch64
+10bdea0e44fdbdd758b6e3df721f72e47d00e3dd54a61aa73bfef38720e952b20bf96ebb4522a17998abdfbc36ef4b8a321ef170dcd225e21127c46f56a72acb  config-postmarketos-qcom-msm8996.aarch64
 4793afd0211aecf16a80852a04a833cafd859bf52ad5d3a75fc308b0e76d86777921ff2778a49931917995841c9cf4c40152ff7e79cc77a7b97bbe86cd141d67  0001-power-supply-qcom_fg-initialise-SRAM-state-before-re.patch
 1f9150a54b977c8c74669bcc02d1a23f0130c16c8565c3f847365fd329747dba115badf257eb1155e6cc3fc84ad1797e89d43bab1b6a5c37dd640271ed58587c  0002-backlight-qcom-wled-do-not-enable-the-OVP-IRQ-twice.patch
 ee81030f9608a0091b9831793607a594ee718322ba143a3147019df6dd5dc089d4411ecc5a478387c7936426ad820613ce01e5ec8d8498f947de1cb018f58c19  0003-arm64-dts-msm8996-add-the-APSS-watchdog.patch
@@ -102,4 +115,17 @@ c8ce140d711d16242b3f61282020d4f2b3327ae1ad712e6f0a8de8808ebd8b80694d011e2eb7ab31
 1aadba667b0842c990102eb34ad71b360fba82729527a9735af8d3cb29300db578ca49cec516d0969309d2f98997a1f791dd09c3ba8af489693c9a2598612dd1  0016-ASoC-qdsp6-q6asm-dai-close-a-stopped-stream-in-prepa.patch
 bc0a63ce7254b8ee85d0c7ebf1265deccd3dc19d32e75757410f3ef9affa17a9314b7ab10a50ddef4b7cdae385bfd855c1734d301cd02250fadb91fc97066af8  0017-slimbus-qcom-ngd-ctrl-Implement-disable_stream-callb.patch
 78fcf5b31df3c09db24f1ce690ade1eeb5f8e5db20b6833f6f02dfc9f4aa07daf2276f9fde7c077142037216443337c4f1498c95a12e543872b4d498b51bec67  0018-ASoC-qcom-q6asm-Reset-PCM-positions-when-preparing-a.patch
+c25f9cc5f87086a493805006b7c417aa956d5309de48db127bc729adf92fd5d47f961a905d7d45a8c7d8bbf48b3c4314984978bd37dcff6cc59272c0ffae75a2  0019-slimbus-qcom-ngd-ctrl-fix-OF-node-refcount.patch
+d2924b0e888deb4a1f3894b28fc5bdd1c20a341e3e756bdbb79bd59f3ca6ff41f8a9a3c4c2b52fe31325b5c4c33c0b0fa44276208a8c57dcb82ef46163bf800d  0020-slimbus-qcom-ngd-ctrl-Fix-up-platform_driver-registr.patch
+6705b0794c61927bbbca19b14e980a2dbed13b4b69681f84005693e5b0027ef0b21a6c717f3c2712213e2ad36b0b55bac1d37bbd74d779a802365f7c13cca3e2  0021-slimbus-qcom-ngd-ctrl-Fix-probe-error-path-ordering.patch
+25d20075a74339f65730b8a27e0ebee176817bb64f5856705eada35faae9194719c79fdfd8d19342e915681dbdcdb56a2e0b7e41de0457329475c22b1048fbae  0022-slimbus-qcom-ngd-ctrl-Correct-PDR-and-SSR-cleanup-ow.patch
+e22e93c600d5c4f33cdafeb8498e97cc9cc4e9b94794401efb48c6ecf0f2210bd189024399c1cdeebe733ac2a9693939ec3186c6b3d42a3d9c09519c724521a7  0023-slimbus-qcom-ngd-ctrl-Register-callbacks-after-creat.patch
+5c9bacb7e00ff2109a421c464e29d070005198ab76379f0b17e0578e0ce08e4b27e39c39e2fa80a8b5c13f8ed33935f92d3c989bd3b03035cef309e22af553a3  0024-slimbus-qcom-ngd-ctrl-Initialize-controller-resource.patch
+a2d3d3593d7a29176b5a88189e682b688963d2906658395d6177bc6c832da489f224a575455a053b44bf0b4600d808c270c22a878444be3ed9571b809da59f36  0025-slimbus-qcom-ngd-ctrl-Balance-pm_runtime-enablement-.patch
+b01b067cae9746fa5e4c6ed19c323c40967effe826c18835ef71c9cd3fa7bb5c9ed345862f814202bbc625964b2163db04c0e36f7a84dae1096af751fc3bce42  0026-slimbus-qcom-ngd-ctrl-Avoid-ABBA-on-tx_lock-ctrl-loc.patch
+ab96bb5b46c01447ce4056d09d3e9e4a92d033140505ada384e22315785c07af78dfe56017ca33ec1127d12e1b676e4f6b376ded3cf416bc875ae1c101fba7e4  0027-slimbus-qcom-ngd-ctrl-Fix-potential-DMA-buffer-leaks.patch
+588cabe1a92a9c9dd34b73cfe5cf620f2b9d4d6909a08a06723f2ce36e2be0b9db0adc7739087100b40ba47a186a5f8f08a26f9ac8051796928a7b67ba450a54  0028-ASoC-codecs-wcd9335-disconnect-TX-ports-after-the-DSP.patch
+9620bd1b593c9cbf138ed60da1b19cfaff1e5d1b4faf9c012183c4a4386f6adc3fe3474daa98268dd266252d1cc56be1d957a79eac9020baa6c2bb3b3b0db7cd  0029-arm64-dts-qcom-msm8996-describe-the-crypto-BAM.patch
+53d3a65eea56ee7d51d48119a2d94afadaef98a0aae4c60dbdbcef761255b3de4a3dad813fd71c7732a67102926962a1267d89224896be8d0cd6f9bf14c287d9  0030-arm64-dts-qcom-msm8996-xiaomi-common-keep-modem-memor.patch
+df8689242073fda935dffe2bcd22ec300a149caed2002aa8ec68c6fb97f20874f492a4da0c6aa9c32b574f4b1a0beb688d9e6911acfff0ae40654ca12cc126e9  0031-PCI-qcom-wait-for-the-endpoint-before-link-training-o.patch
 "

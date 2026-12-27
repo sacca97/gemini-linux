@@ -58,6 +58,15 @@ cycles the endpoint and PHY (a patch that was safe but never recovered a natural
 failure; dropped from the distribution series). `pcie-qcom` has
 `suppress_bind_attrs`, so userspace cannot unbind and rebind it.
 
+Findings from r107: on a bad boot the card had power, clock and a trained link, only
+later than the 1 s that the driver waits. On one of two bad boots it showed up after a
+plain rescan; resetting it first (PERST#) makes it answer `ffffffff`, so the older
+"rescan does not help" results may be due to the resets before them. The bootstrap line
+(GPIO 46) of the vendor kernel is high on good and bad boots alike. The vendor kernel waits 10 ms after PERST# before link training,
+mainline does not: without the wait the first detection failed in 3 of 3 boots (link after
+12.6 ms), with it the link was up within 4 ms in 3 of 3. `patches/kernel/0031` adds it.
+**Not proven to fix the missing card**: watch for `Phy link never came up` on r108.
+
 Mitigation: `wifi-guard` reboots if `0000:01:00.0` is missing 90 s after boot,
 at most twice in a row (counter in `/var/lib/wifi-guard`). Not yet seen firing
 on real hardware. A reboot fixes it about 90 % of the time.
@@ -67,12 +76,19 @@ on real hardware. A reboot fixes it about 90 % of the time.
 - Panel: **LGD TD4322** command-mode (`mdss_mdp.panel=...lgd_fhd_td4322_cmd`), not the JDI R63452 in the stock DTS. The touch controller is disabled.
 - UFS: Toshiba THGLF2G9J8LBATRH; `userdata` is ~54.8 GiB; `/` is 52.6 GB after the initramfs resize.
 - Charger: `qcom-smbchg` (PMI8994). On a PC USB port it reports SDP with a 500 mA input limit. On a wall charger (DCP) it reached 1.78 A into the battery at 10 %, but it can also stay off: a 0 or 2 mA request from the USB gadget suspends the input. `patches/kernel/0013` ignores those requests on a DCP (not yet tested on the phone). Unbinding the gadget alone reproduces it, and the NetworkManager tethering script does that on every link change. The `usb-guard` service turns the input back on, and also rebinds a gadget left without a controller; both were tested on the phone. It also creates a missing gadget and starts the DHCP server (both tested); its link and address repairs are untested.
-- CPU clock: the big cluster ran at exactly half the rate at 1708 MHz and above when it stepped up from another rate above 600 MHz (also at 1632 MHz from 1036 MHz). Going there directly from 556 MHz gave full speed at every step up to 2150 MHz, 4 of 4 times. The ACD latches at half rate when the PLL speeds up underneath it; `patches/kernel/0015` (backport) fixes the switch. `cpucap` still limits the cluster to 1.55 GHz for heat.
-- Microphone, silent start: a recording that wakes the SLIMbus controller from runtime suspend sometimes stays silent (`wcd9335_slimbus_irq: underflow error on TX port N`, port status 0). With the bus allowed to sleep: 13 of 2012 recordings; kept awake: 0 of 2045. `/etc/udev/rules.d/90-slimbus-awake.rules` keeps it awake. Suspect: the driver never removed the channel on stop; `patches/kernel/0017` (backport) does. Test it with the bus allowed to sleep (`power/control` = `auto`), and drop the rule if it passes; the idle power cost is not measured.
-- Microphone, dead after an overrun: if a recording cannot keep up once, that PCM fails to open (`DSP returned error[9]`) until reboot. Reproduce by stopping `arecord` for a second. `patches/kernel/0016` should fix it; not yet tested.
+- CPU clock: the big cluster ran at exactly half the rate at 1708 MHz and above when it stepped up from another rate above 600 MHz (also at 1632 MHz from 1036 MHz). Going there directly from 556 MHz gave full speed at every step up to 2150 MHz, 4 of 4 times. The ACD latches at half rate when the PLL speeds up underneath it; `patches/kernel/0015` (backport) fixes it: on r107 every step runs at full speed from any start. `cpucap` still limits the cluster to 1.55 GHz for heat.
+- Microphone, silent start: about one recording in three was silent for its whole length on r107. The stop trigger disconnected the codec port while the DSP was still reading from it; the DSP lets go only in the shutdown or next prepare of its own DAI. `patches/kernel/0028` disconnects the port in the next prepare instead. With it 1296 of 1296 starts and restarts on all three microphones had sound, with the bus allowed to sleep. `underflow error on TX port` is still logged when a stream stops; it is harmless. The bus may sleep again; the keep-awake udev rule is gone.
+- Microphone, dead after an overrun: if a recording could not keep up once, that PCM failed to open (`DSP returned error[9]`) until reboot. `patches/kernel/0016` fixes it: 21 forced overruns on r107, recording continued every time.
+- SLIMbus crash at boot: once in about 20 boots `qcom_slim_ngd_runtime_resume` used a NULL register base and udev, sshd and the rest never started (ping still answered). The driver registered its callbacks before it was set up. `patches/kernel/0019`-`0027` backport the upstream fixes. After a hang, boot through fastboot and read `/sys/fs/pstore`.
+- Crypto engine: works with `patches/kernel/0029` (16 BAM channels, 4 execution environments, read from the hardware). 464 comparisons with software and one NIST vector were right. It is slower than the CPU (AES-CBC 29 against 151 MB/s), and the kernel prefers the CPU.
+- Memory: this phone has 3 GiB, with no RAM at 0xe0000000-0xffffffff. The modem regions were there; `patches/kernel/0030` moves them.
+- Motion sensors: `sns-reg` needs the calibration file of this phone, `persist/sensors/sns.reg`, as `/lib/firmware/qcom/sensors/sns.reg-xiaomi,gemini` (`scripts/pull-stock-firmware.sh`). Then accelerometer, gyroscope, compass, light/proximity and pressure sensors appear in `/sys/bus/iio`. Readings not checked.
+- PMIC overheat alarm: needs `CONFIG_QCOM_SPMI_VADC`, off until r107.
+- Button lights: not working. The driver fails first because the LEDs have no `color`; with it, the LP5562 does not answer at 0x30, with the enable line high or low and with nine unused board supplies on. The phone is all original, so the chip should be there. 0x58 and 0x0e on that bus are probably second addresses of the vibration and speaker chips.
+- Bluetooth: `Frame reassembly failed (-84)` once per boot, between the two firmware downloads. Harmless. Ignoring input during the speed change does not help.
 - Do not read `/sys/kernel/debug/regmap/6400000.clock-controller/registers`: it panics the kernel (SError).
-- USB-C role: the TUSB320L starts as plain dual role, so against a Mac the phone sometimes became the host: no USB network, and it powered the Mac at up to 1.5 A from the battery. The port should prefer device mode (Try.SNK) and be the host only for accessories. `usb-prefer-device` (run by `usb-guard`) sets that on any kernel, but too late if the phone already booted as host: on r1 and r101 the 5 V output can then stay on until a reset. `patches/kernel/0014` sets it at probe and fixes the stuck output; not yet tested. Host mode with an accessory is untested.
-- GPU: Adreno 530. The firmware load at 4.6 s fails (initramfs has no firmware), but it loads fine on first use once the rootfs is up. Rendering has not been tested.
+- USB-C role: the TUSB320L starts as plain dual role, so against a Mac the phone sometimes became the host: no USB network, and it powered the Mac at up to 1.5 A from the battery. The port should prefer device mode (Try.SNK) and be the host only for accessories. `usb-prefer-device` (run by `usb-guard`) sets that on any kernel, but too late if the phone already booted as host: on r1 and r101 the 5 V output can then stay on until a reset. `patches/kernel/0014` sets it at probe and fixes the stuck output; r107 came up in device mode on every boot so far. Host mode with an accessory is untested.
+- GPU: Adreno 530. The splash screen opens it before the root filesystem is there, so the firmware is in the initramfs (`30-gpu-firmware.files`); loading it from there was tested. Rendering has not been tested.
 - Display: only ~5 `pp done time out, lm=2` messages per boot (at boot, 3 when the panel blanks, 1 on wake). Harmless; the command-mode panel misses its frame-done signal across on/off transitions.
 - DSPs: `adsp` and `slpi` run and are unused on a headless server. Stopping them saved only ~1-2 C and ~7 mA, so it is not automated. The modem stays offline.
 - Camera modules are blacklisted from autoload (`/etc/modprobe.d/headless-blacklist.conf`); remove lines to re-enable.
@@ -100,7 +116,7 @@ holds the battery between LOW and HIGH. Stopping the service restores `auto`.
 `screenwake` (any key wakes the screen, the power key toggles it, blank timeout
 60 s), `watchdogd`, `thermal-guard` (poweroff above 55 C battery / 95 C CPU,
 log in `/var/lib/thermal-guard.log`), `battery-mode`, `wifi-guard`, `savetime`
-(keeps the clock from restarting at 1970 before chrony steps it), `cpucap`
+(saves the time every 5 minutes and restores it at boot, until chrony steps it), `cpucap`
 (big cluster capped at 1.55 GHz via `/etc/conf.d/cpucap`).
 
 ## Not done / untested

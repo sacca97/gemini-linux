@@ -6,7 +6,7 @@ maintainer="Tommaso Sacchetti <noreply@example.invalid>"
 pkgname=device-xiaomi-gemini
 pkgdesc="Xiaomi Mi 5"
 pkgver=3
-pkgrel=100
+pkgrel=101
 url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
@@ -22,6 +22,7 @@ makedepends="devicepkg-dev"
 subpackages="$pkgname-nonfree-firmware:nonfree_firmware $pkgname-phosh"
 
 source="
+	30-gpu-firmware.files
 	deviceinfo
 	modules-initfs
 	pointercal
@@ -47,7 +48,9 @@ nonfree_firmware() {
 		linux-firmware-qca
 		soc-qcom-msm8996-nonfree-firmware
 		"
-	mkdir "$subpkgdir"
+	# the splash screen opens the GPU driver before the rootfs is mounted
+	install -Dm644 "$srcdir"/30-gpu-firmware.files -t \
+		"$subpkgdir"/usr/share/mkinitfs/files
 }
 
 phosh() {
@@ -58,6 +61,7 @@ phosh() {
 
 
 sha512sums="
+f99882c3bc4943dfc86c502d618084dd44b724a62b3a5b5f9c3a4c81c4101b0582ce92a233b98b23a7a9510b55327b90ac5a62d60d60ea243c4e6a5c3e2f9595  30-gpu-firmware.files
 94be00b2a19b80793d60a84908618b2909f40dd6a25963dc6bd0470d216e62af6a6215ff53df17bde796b525c3cc88cb9d417b3570728a151291b24103d50bed  deviceinfo
 6856ce0811778c52a652f04981d6c2a0a2a7ec56a1349d89391ab659f73dcfade7329be926a7b999a4368d9ba94038bab36105d9597292e7e63b766748365508  modules-initfs
 e9ee9c1404b41ba15eafff3f728ff6e0e78dc17e9a88483fca92db1aa3efe0e4d5bf26142e533c4ff12b1bf8ce04ccabb7ca0f93aaea586d5b30910282aad237  pointercal

@@ -41,11 +41,16 @@ driver before sending anything upstream.
 | 0011 | ASoC: qcom: apq8096: support the quaternary MI2S playback port | Machine driver | Needs a Signed-off-by |
 | 0012 | arm64: dts: msm8996-xiaomi-gemini: add the loudspeaker | Board | Depends on 0011; needs a Signed-off-by |
 | 0013 | power: supply: qcom-smbchg: keep charging on a DCP when the USB bus suspends | Fix | Not yet tested on the phone; needs a Signed-off-by |
-| 0014 | usb: tusb320, dwc3: prefer device mode on a dual role port | Fix | Host mode still works for accessories; not yet tested on the phone; needs a Signed-off-by |
-| 0015 | clk: qcom: cpu-8996: move off the ACD leg while the PLL speeds up | Backport (69ead47d97b2) | The big cluster ran at half speed after stepping up to 1708 MHz or more; cause confirmed on this phone, patch not booted yet |
-| 0016 | ASoC: qdsp6: q6asm-dai: close a stopped stream in prepare | Fix | One capture overrun made that microphone unusable until reboot; not compiled or tested yet; needs a Signed-off-by |
-| 0017 | slimbus: qcom-ngd-ctrl: Implement disable_stream callback | Backport (099460e42aa8) | Removes the audio channel when a stream stops, as Android does; may be the cause of recordings that start silent; not booted yet |
-| 0018 | ASoC: qcom: q6asm: Reset PCM positions when preparing a stream | Backport (54e89fab723d) | Needed for playback to recover from an xrun; context adjusted for 0016; not booted yet |
+| 0014 | usb: tusb320, dwc3: prefer device mode on a dual role port | Fix | Host mode still works for accessories (untested); device mode came up on every r107 boot so far; needs a Signed-off-by |
+| 0015 | clk: qcom: cpu-8996: move off the ACD leg while the PLL speeds up | Backport (69ead47d97b2) | The big cluster ran at half speed after stepping up to 1708 MHz or more; fixed on r107 |
+| 0016 | ASoC: qdsp6: q6asm-dai: close a stopped stream in prepare | Fix | One capture overrun made that microphone unusable until reboot; fixed on r107 (21 forced overruns); needs a Signed-off-by |
+| 0017 | slimbus: qcom-ngd-ctrl: Implement disable_stream callback | Backport (099460e42aa8) | Removes the audio channel when a stream stops, as Android does; not enough for the silent recordings, see 0028 |
+| 0018 | ASoC: qcom: q6asm: Reset PCM positions when preparing a stream | Backport (54e89fab723d) | Needed for playback to recover from an xrun; context adjusted for 0016; runs on r107 |
+| 0019-0027 | slimbus: qcom-ngd-ctrl: probe, callback and teardown fixes | Backport (120134fe75c6, 8663e8334d7b, 2c22ff152d38, 960b53a3f76f, 2a9d50e9ea40, 07c564ea5fb8, 6a003446b725, 55f2ea9ff83c, 177918ccb90a) | Fixes a crash at boot that leaves the phone without SSH; 0023-0025 adapted to 6.19.5; tested as a module |
+| 0028 | ASoC: codecs: wcd9335: disconnect TX ports after the DSP stops | Fix | About one recording in three was silent; tested as a module; needs a Signed-off-by |
+| 0029 | arm64: dts: qcom: msm8996: describe the crypto BAM | Fix | The crypto engine never started; tested; needs a Signed-off-by |
+| 0030 | arm64: dts: qcom: msm8996-xiaomi-common: keep modem memory in RAM | Fix | The regions had no RAM behind them on 3 GiB phones; rmtfs tested, modem not started; needs a Signed-off-by |
+| 0031 | PCI: qcom: wait for the endpoint before link training on MSM8996 | Fix | Likely fix for the missing Wi-Fi card, not proven; tested with an equivalent test patch, this version is not compiled yet; needs a Signed-off-by |
 
 Dropped: the PCIe link-retry patch. It was safe but never recovered a natural link
 failure (see `docs/bringup-findings.md`).
@@ -134,7 +139,7 @@ bootloader.
   the config is the same; always update both together.
 * The LG Display board file is the default. A JDI-panel unit needs
   `deviceinfo_dtb="qcom/msm8996-xiaomi-gemini"` in the device package.
-* The Wi-Fi PCIe link failure (about 1 boot in 8) is not fixed in the kernel; `wifi-guard`
-  reboots around it.
+* The Wi-Fi PCIe link failure (about 1 boot in 8): `0031` is a likely fix, not proven.
+  `wifi-guard` still reboots around it.
 * The server configuration in `rootfs-overlay/` (services, `battery-mode`, SSH policy) is
   not yet an apk; it is applied when the image is built.
