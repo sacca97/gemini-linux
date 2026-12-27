@@ -65,6 +65,12 @@ check_set CONFIG_QCOM_TSENS y
 check_set CONFIG_ARM_PSCI_CPUIDLE y
 check_set CONFIG_DRM_PANEL_LGD_TD4322 m
 check_set CONFIG_TUN m
+check_set CONFIG_SND_SOC_TFA989X m
+check_set CONFIG_USB_ACM m
+check_set CONFIG_IP_SET m
+check_set CONFIG_IP_SET_HASH_NET m
+check_set CONFIG_NETFILTER_XT_SET m
+check_set CONFIG_IPV6_ROUTE_INFO y
 check_unset CONFIG_FW_LOADER_USER_HELPER_FALLBACK
 
 echo

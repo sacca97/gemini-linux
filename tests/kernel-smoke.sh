@@ -30,6 +30,9 @@ check "Bluetooth controller registered" "[ -e /sys/class/bluetooth/hci0 ]"
 check "GPU device node present" "[ -e /dev/dri/renderD128 ]"
 check "no firmware user-helper fallback wait" "! dmesg | grep -q 'firmware.*timed out'"
 check "tun module available (VPN)" "modinfo tun"
+check "sound card registered" "grep -q gemini /proc/asound/cards"
+check "loudspeaker amplifier bound (TFA9890)" "[ -e /sys/bus/i2c/drivers/tfa989x/1-0034 ]"
+check "Thread dongle and ipset modules available" "modinfo cdc_acm && modinfo ip_set_hash_net && modinfo xt_set"
 
 if [ "$fail" -eq 0 ]; then echo "ALL PASSED"; else echo "$fail FAILED"; fi
 exit "$fail"

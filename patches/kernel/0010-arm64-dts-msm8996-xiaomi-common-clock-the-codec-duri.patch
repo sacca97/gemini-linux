@@ -1,0 +1,40 @@
+From dc2d305608f2c4e391cf78a9c7c84250a85ae04b Mon Sep 17 00:00:00 2001
+From: Tommaso Sacchetti <noreply@example.invalid>
+Date: Sun, 27 Dec 2026 17:31:24 +0100
+Subject: [PATCH 10/12] arm64: dts: msm8996-xiaomi-common: clock the codec
+ during capture
+
+Only RX_BIAS pulls in the WCD9335 "MCLK" supply, so the codec master
+clock runs during playback only. A capture stream on its own records
+silence: the ADC and mic bias widgets are powered, but MCLK stays off and
+divclk1 is never enabled.
+
+Route MCLK to the analog microphone inputs as well.
+
+Seen on a Xiaomi Mi 5: all microphones recorded zeros unless a playback
+stream was running at the same time.
+---
+ arch/arm64/boot/dts/qcom/msm8996-xiaomi-common.dtsi | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/msm8996-xiaomi-common.dtsi b/arch/arm64/boot/dts/qcom/msm8996-xiaomi-common.dtsi
+index 6708a18..41ea6b7 100644
+--- a/arch/arm64/boot/dts/qcom/msm8996-xiaomi-common.dtsi
++++ b/arch/arm64/boot/dts/qcom/msm8996-xiaomi-common.dtsi
+@@ -790,7 +790,12 @@
+ 			"AMIC1", "MIC BIAS1",
+ 			"AMIC2", "MIC BIAS2",
+ 			"AMIC3", "MIC BIAS4",
+-			"AMIC4", "MIC BIAS4";
++			"AMIC4", "MIC BIAS4",
++			/* The ADCs and decimators need MCLK without playback too */
++			"AMIC1", "MCLK",
++			"AMIC2", "MCLK",
++			"AMIC3", "MCLK",
++			"AMIC4", "MCLK";
+ 
+ 	mm1-dai-link {
+ 		link-name = "MultiMedia1";
+-- 
+2.55.0
+

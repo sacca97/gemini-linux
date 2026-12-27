@@ -8,7 +8,7 @@ Everything is reproducible from this repository plus the pinned pmaports checkou
 
 | Package | Source of truth | Notes |
 |---|---|---|
-| `linux-postmarketos-qcom-msm8996` 6.19.5-r100 | `pmaports/device/testing/linux-postmarketos-qcom-msm8996/` (APKBUILD, config) + `patches/kernel/` | Upstream pmOS kernel tag `v6.19.5-msm8996` plus our series |
+| `linux-postmarketos-qcom-msm8996` 6.19.5-r101 | `pmaports/device/testing/linux-postmarketos-qcom-msm8996/` (APKBUILD, config) + `patches/kernel/` | Upstream pmOS kernel tag `v6.19.5-msm8996` plus our series |
 | `device-xiaomi-gemini` 3-r100 | `pmaports/device/testing/device-xiaomi-gemini/` | Selects the LG Display board file (`deviceinfo_dtb`) and loads the panel module in the initramfs |
 
 `pkgrel` is 100 so that our packages always sort above the stock `-r0` of the same
@@ -37,13 +37,19 @@ driver before sending anything upstream.
 | 0007 | drm/panel: add LG Display TD4322 command-mode panel driver | New driver | Needs a DT binding document and a real copyright review |
 | 0008 | arm64: dts: qcom: add msm8996-xiaomi-gemini-lgd for LG Display panel units | Board variant | Depends on 0007 |
 | 0009 | power: supply: qcom-smbchg: add charge_behaviour inhibit-charge | Feature | Ready |
+| 0010 | arm64: dts: msm8996-xiaomi-common: clock the codec during capture | Bug fix; capture alone recorded silence | Needs a Signed-off-by |
+| 0011 | ASoC: qcom: apq8096: support the quaternary MI2S playback port | Machine driver | Needs a Signed-off-by |
+| 0012 | arm64: dts: msm8996-xiaomi-gemini: add the loudspeaker | Board | Depends on 0011; needs a Signed-off-by |
 
 Dropped: the PCIe link-retry patch. It was safe but never recovered a natural link
 failure (see `docs/bringup-findings.md`).
 
 Kernel config delta against stock pmOS: `CONFIG_QCOM_TSENS=y`,
 `CONFIG_ARM_PSCI_CPUIDLE=y`, `CONFIG_CPU_IDLE_GOV_TEO=y`,
-`CONFIG_DRM_PANEL_LGD_TD4322=m`, `# CONFIG_FW_LOADER_USER_HELPER_FALLBACK is not set`.
+`CONFIG_DRM_PANEL_LGD_TD4322=m`, `# CONFIG_FW_LOADER_USER_HELPER_FALLBACK is not set`. For a Thread border router:
+`CONFIG_USB_ACM=m`, `CONFIG_IP_SET=m` with all set types, `CONFIG_NETFILTER_XT_SET=m`,
+`CONFIG_NETFILTER_XT_TARGET_MARK=m`, `CONFIG_NETFILTER_XT_MATCH_PKTTYPE=m`,
+`CONFIG_IPV6_ROUTER_PREF=y`, `CONFIG_IPV6_ROUTE_INFO=y`, `CONFIG_IPV6_MROUTE=y`.
 
 ## Building
 

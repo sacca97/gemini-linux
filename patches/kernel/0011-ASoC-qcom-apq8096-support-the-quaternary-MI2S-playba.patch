@@ -1,0 +1,91 @@
+From 074fa544759b90c37b028bd8291df7445a03c920 Mon Sep 17 00:00:00 2001
+From: Tommaso Sacchetti <noreply@example.invalid>
+Date: Sun, 27 Dec 2026 17:31:24 +0100
+Subject: [PATCH 11/12] ASoC: qcom: apq8096: support the quaternary MI2S
+ playback port
+
+Some MSM8996 boards drive an external speaker amplifier from the
+quaternary MI2S port. The DSP does not start the bit clock on its own, so
+request it while the port is in use, make the port the clock provider and
+fix the sample size to the 16 bits the clock rate is computed for.
+
+Clock rate and direction match the downstream msm8996 machine driver.
+---
+ sound/soc/qcom/apq8096.c | 37 +++++++++++++++++++++++++++++++++++++
+ 1 file changed, 37 insertions(+)
+
+diff --git a/sound/soc/qcom/apq8096.c b/sound/soc/qcom/apq8096.c
+index 4f6594c..57f4da7 100644
+--- a/sound/soc/qcom/apq8096.c
++++ b/sound/soc/qcom/apq8096.c
+@@ -7,11 +7,14 @@
+ #include <sound/soc.h>
+ #include <sound/soc-dapm.h>
+ #include <sound/pcm.h>
++#include <sound/pcm_params.h>
+ #include "common.h"
++#include "qdsp6/q6afe.h"
+ 
+ #define SLIM_MAX_TX_PORTS 16
+ #define SLIM_MAX_RX_PORTS 16
+ #define WCD9335_DEFAULT_MCLK_RATE	9600000
++#define MI2S_BCLK_RATE			1536000 /* 48 kHz * 2 * 16 bit */
+ 
+ static int apq8096_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
+ 				      struct snd_pcm_hw_params *params)
+@@ -20,10 +23,15 @@ static int apq8096_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
+ 					SNDRV_PCM_HW_PARAM_RATE);
+ 	struct snd_interval *channels = hw_param_interval(params,
+ 					SNDRV_PCM_HW_PARAM_CHANNELS);
++	struct snd_soc_dai *cpu_dai = snd_soc_rtd_to_cpu(rtd, 0);
+ 
+ 	rate->min = rate->max = 48000;
+ 	channels->min = channels->max = 2;
+ 
++	/* The bit clock is fixed, so the sample size has to be as well */
++	if (cpu_dai->id == QUATERNARY_MI2S_RX)
++		params_set_format(params, SNDRV_PCM_FORMAT_S16_LE);
++
+ 	return 0;
+ }
+ 
+@@ -60,7 +68,36 @@ end:
+ 	return ret;
+ }
+ 
++static int apq8096_snd_startup(struct snd_pcm_substream *substream)
++{
++	struct snd_soc_pcm_runtime *rtd = snd_soc_substream_to_rtd(substream);
++	struct snd_soc_dai *cpu_dai = snd_soc_rtd_to_cpu(rtd, 0);
++	int ret;
++
++	if (cpu_dai->id != QUATERNARY_MI2S_RX)
++		return 0;
++
++	ret = snd_soc_dai_set_fmt(cpu_dai, SND_SOC_DAIFMT_BP_FP);
++	if (ret)
++		return ret;
++
++	return snd_soc_dai_set_sysclk(cpu_dai, Q6AFE_LPASS_CLK_ID_QUAD_MI2S_IBIT,
++				      MI2S_BCLK_RATE, SNDRV_PCM_STREAM_PLAYBACK);
++}
++
++static void apq8096_snd_shutdown(struct snd_pcm_substream *substream)
++{
++	struct snd_soc_pcm_runtime *rtd = snd_soc_substream_to_rtd(substream);
++	struct snd_soc_dai *cpu_dai = snd_soc_rtd_to_cpu(rtd, 0);
++
++	if (cpu_dai->id == QUATERNARY_MI2S_RX)
++		snd_soc_dai_set_sysclk(cpu_dai, Q6AFE_LPASS_CLK_ID_QUAD_MI2S_IBIT,
++				       0, SNDRV_PCM_STREAM_PLAYBACK);
++}
++
+ static const struct snd_soc_ops apq8096_ops = {
++	.startup = apq8096_snd_startup,
++	.shutdown = apq8096_snd_shutdown,
+ 	.hw_params = msm_snd_hw_params,
+ };
+ 
+-- 
+2.55.0
+
