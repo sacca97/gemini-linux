@@ -1,18 +1,20 @@
 #!/usr/bin/python3
-"""Lock the USB-C port to device mode (TI TUSB320L at i2c 0x47).
+"""Make the USB-C port prefer device mode (TI TUSB320L at i2c 0x47).
 
 By default the chip may take either role. Against a computer that can do the
 same, the phone sometimes became the host: no USB network, and it powered the
-computer from its own battery. Does nothing if the port is already locked."""
+computer from its own battery. With Try.SNK it is the device for a computer
+and still the host for an accessory. Does nothing if that is already set."""
 import fcntl, glob, os, subprocess, sys, time
 
 ADDR, REG_STATE, REG_MODE = 0x47, 0x09, 0x0A
-MODE_MASK, MODE_DEVICE, CC_OFF = 0x30, 0x10, 0x01
+# Dual role (bits 5:4) with Try.SNK (bits 2:1)
+MODE_MASK, MODE_PREFER, CC_OFF = 0x36, 0x32, 0x01
 I2C_SLAVE_FORCE = 0x0706
 
 dev = glob.glob("/sys/bus/i2c/devices/*-0047")
 if not dev:
-    sys.exit("usb-device-mode: no USB-C chip found")
+    sys.exit("usb-prefer-device: no USB-C chip found")
 bus = os.path.basename(dev[0]).split("-")[0]
 subprocess.run(["modprobe", "-q", "i2c-dev"])
 for _ in range(20):
@@ -30,14 +32,14 @@ def write(reg, val):
     os.write(fd, bytes([reg, val]))
 
 mode = read(REG_MODE)
-if mode & MODE_MASK != MODE_DEVICE:
+if mode & MODE_MASK != MODE_PREFER:
     # The role can only change while the CC state machine is off
     write(REG_MODE, mode | CC_OFF)
     time.sleep(0.005)
-    write(REG_MODE, MODE_DEVICE | CC_OFF)
+    write(REG_MODE, MODE_PREFER | CC_OFF)
     time.sleep(0.3)
-    write(REG_MODE, MODE_DEVICE)
+    write(REG_MODE, MODE_PREFER)
     time.sleep(1.5)
-    print("usb-device-mode: port locked to device mode")
-if read(REG_MODE) & MODE_MASK != MODE_DEVICE:
-    sys.exit("usb-device-mode: the chip did not accept device mode")
+    print("usb-prefer-device: port now prefers device mode")
+if read(REG_MODE) & MODE_MASK != MODE_PREFER:
+    sys.exit("usb-prefer-device: the chip did not accept the setting")

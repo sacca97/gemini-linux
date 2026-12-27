@@ -1,0 +1,113 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tommaso Sacchetti <noreply@example.invalid>
+Date: Sun, 27 Dec 2026 19:10:00 +0100
+Subject: [PATCH] usb: tusb320, dwc3: prefer device mode on a dual role port
+
+The TUSB320L starts as a plain dual role port. When the other end is dual
+role too, as on a Mac, which side becomes the host is random. If the phone
+wins there is no USB network, and it powers the computer from its battery
+(up to 1.5 A measured on a Xiaomi Mi 5).
+
+Select Try.SNK after the reset: the port becomes the device against
+another dual role port, and still becomes the host for a pure device.
+
+Also turn the VBUS supply off when dwc3 is removed in host mode. The
+regulator stayed enabled with nobody left to disable it, so the phone kept
+sourcing 5 V after it had switched to device mode.
+
+Setting Try.SNK over I2C on a running Mi 5 switched it from host to device
+against a Mac. The patched kernel has not been built or tested yet.
+---
+diff --git a/drivers/extcon/extcon-usbc-tusb320.c b/drivers/extcon/extcon-usbc-tusb320.c
+--- a/drivers/extcon/extcon-usbc-tusb320.c
++++ b/drivers/extcon/extcon-usbc-tusb320.c
+@@ -44,6 +44,8 @@
+ 
+ #define TUSB320_REGA				0xa
+ #define TUSB320L_REGA_DISABLE_TERM		BIT(0)
++#define TUSB320L_REGA_SOURCE_PREF		GENMASK(2, 1)
++#define TUSB320L_REGA_SOURCE_PREF_TRY_SNK	0x1
+ #define TUSB320_REGA_I2C_SOFT_RESET		BIT(3)
+ #define TUSB320_REGA_MODE_SELECT_SHIFT		4
+ #define TUSB320_REGA_MODE_SELECT_MASK		0x3
+@@ -69,6 +71,7 @@
+ struct tusb320_ops {
+ 	int (*set_mode)(struct tusb320_priv *priv, enum tusb320_mode mode);
+ 	int (*get_revision)(struct tusb320_priv *priv, unsigned int *revision);
++	int (*prefer_sink)(struct tusb320_priv *priv);
+ };
+ 
+ struct tusb320_priv {
+@@ -171,6 +174,38 @@
+ 	return ret;
+ }
+ 
++/*
++ * Dual role port that prefers to be the sink: device mode against another
++ * dual role port such as a computer, host mode against a pure device.
++ */
++static int tusb320l_prefer_sink(struct tusb320_priv *priv)
++{
++	unsigned int val;
++	int ret;
++
++	/* The role settings can only change while the CC state machine is off */
++	ret = regmap_write_bits(priv->regmap, TUSB320_REGA,
++				TUSB320L_REGA_DISABLE_TERM,
++				TUSB320L_REGA_DISABLE_TERM);
++	if (ret)
++		return ret;
++
++	val = FIELD_PREP(TUSB320L_REGA_SOURCE_PREF,
++			 TUSB320L_REGA_SOURCE_PREF_TRY_SNK) |
++	      TUSB320_MODE_DRP << TUSB320_REGA_MODE_SELECT_SHIFT;
++	ret = regmap_write_bits(priv->regmap, TUSB320_REGA,
++				TUSB320L_REGA_SOURCE_PREF |
++				TUSB320_REGA_MODE_SELECT_MASK <<
++				TUSB320_REGA_MODE_SELECT_SHIFT, val);
++
++	/* Long enough for the other side to see a disconnect */
++	msleep(300);
++
++	/* Always turn the CC state machine back on */
++	return regmap_write_bits(priv->regmap, TUSB320_REGA,
++				 TUSB320L_REGA_DISABLE_TERM, 0) ?: ret;
++}
++
+ static int tusb320_reset(struct tusb320_priv *priv)
+ {
+ 	int ret;
+@@ -194,6 +229,13 @@
+ 
+ 	/* Wait for chip to go through reset */
+ 	msleep(95);
++
++	if (priv->ops->prefer_sink) {
++		ret = priv->ops->prefer_sink(priv);
++		if (ret)
++			dev_warn(priv->dev,
++				 "failed to prefer the sink role: %d\n", ret);
++	}
+ 
+ 	return 0;
+ }
+@@ -210,6 +252,7 @@
+ static struct tusb320_ops tusb320l_ops = {
+ 	.set_mode = tusb320l_set_mode,
+ 	.get_revision = tusb320l_get_revision,
++	.prefer_sink = tusb320l_prefer_sink,
+ };
+ 
+ static int tusb320_set_adv_pwr_mode(struct tusb320_priv *priv)
+diff --git a/drivers/usb/dwc3/drd.c b/drivers/usb/dwc3/drd.c
+--- a/drivers/usb/dwc3/drd.c
++++ b/drivers/usb/dwc3/drd.c
+@@ -604,6 +604,8 @@
+ 	switch (dwc->current_dr_role) {
+ 	case DWC3_GCTL_PRTCAP_HOST:
+ 		dwc3_host_exit(dwc);
++		/* Do not leave the supply on once nobody controls it */
++		dwc3_set_vbus(dwc, false);
+ 		break;
+ 	case DWC3_GCTL_PRTCAP_DEVICE:
+ 		dwc3_gadget_exit(dwc);

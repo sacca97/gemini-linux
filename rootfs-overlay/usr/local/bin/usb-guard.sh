@@ -1,6 +1,6 @@
 #!/bin/sh
 # Keep the USB network (SSH on 172.16.42.1) and wall charging alive.
-# - USB-C port in host mode: lock it to device mode
+# - USB-C port: prefer device mode, host only for accessories (once, at start)
 # - no gadget because the port was in host mode during early boot: create it
 # - gadget left without a controller, e.g. an interrupted NetworkManager
 #   tethering script: bind it again
@@ -12,8 +12,8 @@ CHG=/sys/class/power_supply/qcom-smbchg-usb
 BAT=/sys/class/power_supply/qcom-battery
 IP=172.16.42.1 CLIENT=172.16.42.2
 log() { logger -t usb-guard "$1"; echo "usb-guard: $1" > /dev/kmsg; }
-lock_device_mode() {
-	out=$(/usr/local/sbin/usb-device-mode 2>&1) || out="${out:-usb-device-mode failed}"
+prefer_device_mode() {
+	out=$(/usr/local/sbin/usb-prefer-device 2>&1) || out="${out:-usb-prefer-device failed}"
 	[ -z "$out" ] || log "$out"
 }
 # Same gadget as setup_usb_network_configfs in the initramfs
@@ -28,7 +28,7 @@ create_gadget() {
 	echo "USB network" > $G/configs/c.1/strings/0x409/configuration
 	[ -e $G/configs/c.1/ncm.usb0 ] || ln -s $G/functions/ncm.usb0 $G/configs/c.1
 }
-lock_device_mode
+prefer_device_mode
 unbound=0 nolink=0 noip=0 nochg=0 tries=0
 while :; do
 	sleep 5
@@ -37,7 +37,6 @@ while :; do
 	online=$(cat $CHG/online 2>/dev/null)
 	[ "$online" = 1 ] || { port=; tries=0; }
 
-	[ -n "$udc" ] || lock_device_mode
 	if [ -n "$udc" ] && [ ! -e $G/configs/c.1/ncm.usb0 ]; then
 		log "no USB network gadget, creating it"
 		create_gadget
