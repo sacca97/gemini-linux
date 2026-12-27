@@ -11,18 +11,19 @@ fix the sample size to the 16 bits the clock rate is computed for.
 
 Clock rate and direction match the downstream msm8996 machine driver.
 ---
- sound/soc/qcom/apq8096.c | 37 +++++++++++++++++++++++++++++++++++++
- 1 file changed, 37 insertions(+)
+ sound/soc/qcom/apq8096.c | 38 ++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 38 insertions(+)
 
 diff --git a/sound/soc/qcom/apq8096.c b/sound/soc/qcom/apq8096.c
 index 4f6594c..57f4da7 100644
 --- a/sound/soc/qcom/apq8096.c
 +++ b/sound/soc/qcom/apq8096.c
-@@ -7,11 +7,14 @@
+@@ -7,11 +7,15 @@
  #include <sound/soc.h>
  #include <sound/soc-dapm.h>
  #include <sound/pcm.h>
 +#include <sound/pcm_params.h>
++#include <dt-bindings/sound/qcom,q6afe.h>
  #include "common.h"
 +#include "qdsp6/q6afe.h"
  
@@ -33,7 +34,7 @@ index 4f6594c..57f4da7 100644
  
  static int apq8096_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
  				      struct snd_pcm_hw_params *params)
-@@ -20,10 +23,15 @@ static int apq8096_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
+@@ -20,10 +24,15 @@ static int apq8096_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
  					SNDRV_PCM_HW_PARAM_RATE);
  	struct snd_interval *channels = hw_param_interval(params,
  					SNDRV_PCM_HW_PARAM_CHANNELS);
@@ -49,7 +50,7 @@ index 4f6594c..57f4da7 100644
  	return 0;
  }
  
-@@ -60,7 +68,36 @@ end:
+@@ -60,7 +69,36 @@ end:
  	return ret;
  }
  

@@ -2,7 +2,7 @@
 # Contributor: Yassine Oudjana (Tooniis) <y.oudjana@protonmail.com>
 # Based on pmaports device/testing/linux-postmarketos-qcom-msm8996 (v26.06), plus
 # the series in patches/kernel/ of this repository.
-maintainer="Tommaso Sacchetti"
+maintainer="Tommaso Sacchetti <noreply@example.invalid>"
 _flavor="postmarketos-qcom-msm8996"
 pkgname=linux-$_flavor
 pkgver=6.19.5
@@ -88,6 +88,6 @@ b2b92567c17036246f6a9333b24534a1bc8ec00fd9677b089c2a357bd7f19d6e5e1d0a1bacd9eb6b
 86aff6b2655458614aff417cbd828f33dc126c3b9ce59fda5f27f30b80fe688e06685eb4f5e62e3b609fa4d990f3bafda872db689f1740527dbdd49422be54f8  0008-arm64-dts-qcom-add-msm8996-xiaomi-gemini-lgd-for-LG-.patch
 e367433b091e46c3866bc303e553178b3d916b31f9d10cec7f4aa2b5c27191009c71be7b262a98389378c248657bfe8e4db43c1f291e1ace45e0434489428149  0009-power-supply-qcom-smbchg-add-charge_behaviour-inhibi.patch
 598a2260c8f0672f89b0e1c7af3c6b89f23afd90733be9f20960d6ae7b5da1a642d1adcf28a048f06d35484a4a3b4b87586f515f7e478dce2596e55131802d2e  0010-arm64-dts-msm8996-xiaomi-common-clock-the-codec-duri.patch
-ffab04ab8ea79291b6028c0006a86e4e33323195c95d97932b8f518b6948a665bc2ef8c733e69eb5c65458f7222d88d9e36d4f9658389759a46a13d7b86c166e  0011-ASoC-qcom-apq8096-support-the-quaternary-MI2S-playba.patch
+52eb5c7b57261bdf52635836cb8580948e1bf314c04afff12e55da53bb10e749173e8235bfa28d377771b8fc778dcdbe9be98fd78a09202eb799d78db1988ea1  0011-ASoC-qcom-apq8096-support-the-quaternary-MI2S-playba.patch
 113c29192ca66546cdb3c95c673d610e8ccf25373e68d754619c57ccea197ffc59e9f2d6acda9518252e2bd34ee27f98c515a8ec722d801062e5a6f4faaf1da5  0012-arm64-dts-msm8996-xiaomi-gemini-add-the-loudspeaker.patch
 "

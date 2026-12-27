@@ -2,7 +2,7 @@
 # Contributor: Raffaele Tranquillini (cunidev) <raffaele.tranquillini@gmail.com>
 # Based on pmaports device/testing/device-xiaomi-gemini (v26.06); selects the LG Display
 # panel board file.
-maintainer="Tommaso Sacchetti"
+maintainer="Tommaso Sacchetti <noreply@example.invalid>"
 pkgname=device-xiaomi-gemini
 pkgdesc="Xiaomi Mi 5"
 pkgver=3
