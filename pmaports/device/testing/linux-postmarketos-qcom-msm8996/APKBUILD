@@ -6,7 +6,7 @@ maintainer="Tommaso Sacchetti <noreply@example.invalid>"
 _flavor="postmarketos-qcom-msm8996"
 pkgname=linux-$_flavor
 pkgver=6.19.5
-pkgrel=105
+pkgrel=106
 pkgdesc="Kernel close to mainline with extra patches for Qualcomm MSM8996 devices"
 arch="aarch64"
 _carch="arm64"
@@ -50,6 +50,7 @@ source="
 	0013-power-supply-qcom-smbchg-keep-charging-on-a-DCP-when.patch
 	0014-usb-tusb320-dwc3-prefer-device-mode-on-a-dual-role-p.patch
 	0015-arm64-dts-msm8996-xiaomi-gemini-drop-the-CPU-OPPs-ab.patch
+	0016-ASoC-qdsp6-q6asm-dai-close-a-stopped-stream-in-prepa.patch
 "
 builddir="$srcdir/linux-$_tag"
 
@@ -96,4 +97,5 @@ e367433b091e46c3866bc303e553178b3d916b31f9d10cec7f4aa2b5c27191009c71be7b262a9838
 2e33b774501c48a776b207e820596e2f77ce2c2194d9a46d27ec8ac7c64ad00523789e156379348025f1bf34cf2f3b99244c5d379b3c32c32d00d500b51ebcae  0013-power-supply-qcom-smbchg-keep-charging-on-a-DCP-when.patch
 c8ce140d711d16242b3f61282020d4f2b3327ae1ad712e6f0a8de8808ebd8b80694d011e2eb7ab3146d4f56f71a49743f110649fa5073399fcdd353aaee6eb18  0014-usb-tusb320-dwc3-prefer-device-mode-on-a-dual-role-p.patch
 1c81cdbed4bdeaae847d069d2f750e81c0c2453b941815d0dccb63980b90b3b9d80544b4e5b8b29d15d6c2df711321506f8732922733dd7c50871f69931ba39a  0015-arm64-dts-msm8996-xiaomi-gemini-drop-the-CPU-OPPs-ab.patch
+1aadba667b0842c990102eb34ad71b360fba82729527a9735af8d3cb29300db578ca49cec516d0969309d2f98997a1f791dd09c3ba8af489693c9a2598612dd1  0016-ASoC-qdsp6-q6asm-dai-close-a-stopped-stream-in-prepa.patch
 "

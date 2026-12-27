@@ -1,0 +1,3 @@
+# Keep the SLIMbus controller awake: about 1 % of recordings that wake it
+# from runtime suspend stay silent. See docs/bringup-findings.md.
+ACTION=="add|change|bind", SUBSYSTEM=="platform", KERNEL=="qcom,slim-ngd.1", ATTR{power/control}="on"

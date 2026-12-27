@@ -8,7 +8,7 @@ Everything is reproducible from this repository plus the pinned pmaports checkou
 
 | Package | Source of truth | Notes |
 |---|---|---|
-| `linux-postmarketos-qcom-msm8996` 6.19.5-r105 | `pmaports/device/testing/linux-postmarketos-qcom-msm8996/` (APKBUILD, config) + `patches/kernel/` | Upstream pmOS kernel tag `v6.19.5-msm8996` plus our series |
+| `linux-postmarketos-qcom-msm8996` 6.19.5-r106 | `pmaports/device/testing/linux-postmarketos-qcom-msm8996/` (APKBUILD, config) + `patches/kernel/` | Upstream pmOS kernel tag `v6.19.5-msm8996` plus our series |
 | `device-xiaomi-gemini` 3-r100 | `pmaports/device/testing/device-xiaomi-gemini/` | Selects the LG Display board file (`deviceinfo_dtb`) and loads the panel module in the initramfs |
 
 `pkgrel` is 100 so that our packages always sort above the stock `-r0` of the same
@@ -43,6 +43,7 @@ driver before sending anything upstream.
 | 0013 | power: supply: qcom-smbchg: keep charging on a DCP when the USB bus suspends | Fix | Not yet tested on the phone; needs a Signed-off-by |
 | 0014 | usb: tusb320, dwc3: prefer device mode on a dual role port | Fix | Host mode still works for accessories; not yet tested on the phone; needs a Signed-off-by |
 | 0015 | arm64: dts: msm8996-xiaomi-gemini: drop the CPU OPPs above 1632 MHz | Workaround | Above it the big cluster runs at half the requested rate; needs CPU voltage scaling for a real fix; compile-checked only; needs a Signed-off-by |
+| 0016 | ASoC: qdsp6: q6asm-dai: close a stopped stream in prepare | Fix | One capture overrun made that microphone unusable until reboot; not compiled or tested yet; needs a Signed-off-by |
 
 Dropped: the PCIe link-retry patch. It was safe but never recovered a natural link
 failure (see `docs/bringup-findings.md`).
