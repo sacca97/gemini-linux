@@ -6,7 +6,7 @@ maintainer="Tommaso Sacchetti <noreply@example.invalid>"
 _flavor="postmarketos-qcom-msm8996"
 pkgname=linux-$_flavor
 pkgver=6.19.5
-pkgrel=110
+pkgrel=111
 pkgdesc="Kernel close to mainline with extra patches for Qualcomm MSM8996 devices"
 arch="aarch64"
 _carch="arm64"
@@ -70,6 +70,10 @@ source="
 	0033-arm64-dts-qcom-msm8996-add-cluster-idle-states.patch
 	0034-Input-synaptics-rmi4-follow-the-panel.patch
 	0035-arm64-dts-qcom-msm8996-xiaomi-gemini-lgd-enable-touch.patch
+	0036-slimbus-qcom-ngd-ctrl-handle-a-failed-DMA-setup.patch
+	0037-drm-fb-helper-keep-a-blanked-display-off-on-lastclose.patch
+	0038-drm-msm-drop-the-bandwidth-vote-while-the-GPU-is-off.patch
+	0039-arm64-dts-qcom-msm8996-add-GPU-memory-bandwidth.patch
 "
 builddir="$srcdir/linux-$_tag"
 
@@ -136,4 +140,8 @@ ab96bb5b46c01447ce4056d09d3e9e4a92d033140505ada384e22315785c07af78dfe56017ca33ec
 93ed02903084feea4c3458ef70c06ae475c5fb712c47f8d477b8dfd91e336214a54968820f90b2ef4de5381ced3d0edb513adfec8f4f593ffa8fe7f7b938c676  0033-arm64-dts-qcom-msm8996-add-cluster-idle-states.patch
 a912fdf148601c12311172be38d406584c31892d7a865770d7c66905636ec108e908db562bfe31d36477aa5b9570e4cfd4ef2539ddb3fd629b261532fa23c803  0034-Input-synaptics-rmi4-follow-the-panel.patch
 b22f96ee404cbd566ac1d4e2374aa2e43e8bc94c962d1ecfa55178ae4eb80a43b328733bf037addb3aa800fb3d51ffd15c1c9c0eba4d11f0c6edece85e8fef46  0035-arm64-dts-qcom-msm8996-xiaomi-gemini-lgd-enable-touch.patch
+929d42e411412f6905e8ff7bebdd30d4c125419ad1170d1cc97e99d9a313589f9dfe9c50ac1f4324bf9daf7eaaeef044e9f62e7dd9b2fa31484be417a26896dc  0036-slimbus-qcom-ngd-ctrl-handle-a-failed-DMA-setup.patch
+da2c4e986b32a49e213c646e1a97f5a8ce45a1637fb3366f3c12dc4d1a0e9981c1de7c270246e20d110bcbbedc96f0c6b3cc2e896234cdfeab81025c39d80988  0037-drm-fb-helper-keep-a-blanked-display-off-on-lastclose.patch
+ab64d21a644406c63fb6961aae88573e46bf22aa94ed217c6049cec0b944f98ed07f3e390aecd227c3a7f97522d38a13cd27542d8c631fa33fd935376fcce5dd  0038-drm-msm-drop-the-bandwidth-vote-while-the-GPU-is-off.patch
+f69fefcc1ce0108a6bdb74f449ea8c02492d6b6d6a84cb2af4d59f66cb04425c6a42c533ffee3b339e6bec6e77be54726d9ee96b5bef64ce8f95af19f139a847  0039-arm64-dts-qcom-msm8996-add-GPU-memory-bandwidth.patch
 "

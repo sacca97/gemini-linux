@@ -8,7 +8,7 @@ Everything is reproducible from this repository plus the pinned pmaports checkou
 
 | Package | Source of truth | Notes |
 |---|---|---|
-| `linux-postmarketos-qcom-msm8996` 6.19.5-r107 | `pmaports/device/testing/linux-postmarketos-qcom-msm8996/` (APKBUILD, config) + `patches/kernel/` | Upstream pmOS kernel tag `v6.19.5-msm8996` plus our series |
+| `linux-postmarketos-qcom-msm8996` 6.19.5-r111 | `pmaports/device/testing/linux-postmarketos-qcom-msm8996/` (APKBUILD, config) + `patches/kernel/` | Upstream pmOS kernel tag `v6.19.5-msm8996` plus our series |
 | `device-xiaomi-gemini` 3-r100 | `pmaports/device/testing/device-xiaomi-gemini/` | Selects the LG Display board file (`deviceinfo_dtb`) and loads the panel module in the initramfs |
 
 `pkgrel` is 100 so that our packages always sort above the stock `-r0` of the same
@@ -55,6 +55,10 @@ driver before sending anything upstream.
 | 0033 | arm64: dts: qcom: msm8996: add cluster idle states | Fix | CPU clusters power down when idle, about 5 mA; tested; needs a Signed-off-by |
 | 0034 | Input: synaptics-rmi4: follow the panel | Fix | Touch is part of the display chip and flooded interrupts with the screen off; tested; needs a Signed-off-by |
 | 0035 | arm64: dts: msm8996-xiaomi-gemini-lgd: enable touch | Board | Depends on 0034; needs a Signed-off-by |
+| 0036 | slimbus: qcom-ngd-ctrl: handle a failed DMA setup | Bug fix | Needs a Signed-off-by |
+| 0037 | drm/fb-helper: keep a blanked display off on lastclose | Bug fix | Needs a Signed-off-by |
+| 0038 | drm/msm: drop the bandwidth vote while the GPU is off | Power | Needed once 0039 adds votes; needs a Signed-off-by |
+| 0039 | arm64: dts: msm8996: add GPU memory bandwidth | Board | Values of the vendor kernel; needs a Signed-off-by |
 
 Dropped: the PCIe link-retry patch. It was safe but never recovered a natural link
 failure (see `docs/bringup-findings.md`).
