@@ -6,7 +6,7 @@ maintainer="Tommaso Sacchetti <noreply@example.invalid>"
 _flavor="postmarketos-qcom-msm8996"
 pkgname=linux-$_flavor
 pkgver=6.19.5
-pkgrel=109
+pkgrel=110
 pkgdesc="Kernel close to mainline with extra patches for Qualcomm MSM8996 devices"
 arch="aarch64"
 _carch="arm64"
@@ -68,6 +68,8 @@ source="
 	0031-PCI-qcom-add-devices-whose-link-comes-up-late.patch
 	0032-firmware-psci-accept-firmware-that-is-always-in-OSI.patch
 	0033-arm64-dts-qcom-msm8996-add-cluster-idle-states.patch
+	0034-Input-synaptics-rmi4-follow-the-panel.patch
+	0035-arm64-dts-qcom-msm8996-xiaomi-gemini-lgd-enable-touch.patch
 "
 builddir="$srcdir/linux-$_tag"
 
@@ -98,7 +100,7 @@ package() {
 }
 sha512sums="
 dd30dd113ad9f0b4ab3771ea655de2becce7ddaf5066d2f860b7bb1eb78573137313191d9da740b152348f9f89894ace2bb94fb195e340f7b6dabedeebbc929f  linux-v6.19.5-msm8996.tar.gz
-10bdea0e44fdbdd758b6e3df721f72e47d00e3dd54a61aa73bfef38720e952b20bf96ebb4522a17998abdfbc36ef4b8a321ef170dcd225e21127c46f56a72acb  config-postmarketos-qcom-msm8996.aarch64
+6f92c5d50b5187ed4146b44ec4dd3719b24050ee9eceed371038fabca05868218d9a171f12ad03343c4143497ae34c7f8fa4aeb53e82be946dd03e5e1bea6bc7  config-postmarketos-qcom-msm8996.aarch64
 4793afd0211aecf16a80852a04a833cafd859bf52ad5d3a75fc308b0e76d86777921ff2778a49931917995841c9cf4c40152ff7e79cc77a7b97bbe86cd141d67  0001-power-supply-qcom_fg-initialise-SRAM-state-before-re.patch
 1f9150a54b977c8c74669bcc02d1a23f0130c16c8565c3f847365fd329747dba115badf257eb1155e6cc3fc84ad1797e89d43bab1b6a5c37dd640271ed58587c  0002-backlight-qcom-wled-do-not-enable-the-OVP-IRQ-twice.patch
 ee81030f9608a0091b9831793607a594ee718322ba143a3147019df6dd5dc089d4411ecc5a478387c7936426ad820613ce01e5ec8d8498f947de1cb018f58c19  0003-arm64-dts-msm8996-add-the-APSS-watchdog.patch
@@ -132,4 +134,6 @@ ab96bb5b46c01447ce4056d09d3e9e4a92d033140505ada384e22315785c07af78dfe56017ca33ec
 70b1d30cd838f2863d372c934e53ad9623036a51bb9d0e43feb424ccab23400395ba8c0a3d67071ab43b67fe172978734b2491c064d52fe8d32493c1cb99ed3d  0031-PCI-qcom-add-devices-whose-link-comes-up-late.patch
 902b0bee306c881454145818c7906ca3a7fa6f94cb031a12a50dbf0dbe920a12ecc8ca623a3889967b49fb35c0486c0ff97cbba6ce87e740e7b4505ee02079ba  0032-firmware-psci-accept-firmware-that-is-always-in-OSI.patch
 93ed02903084feea4c3458ef70c06ae475c5fb712c47f8d477b8dfd91e336214a54968820f90b2ef4de5381ced3d0edb513adfec8f4f593ffa8fe7f7b938c676  0033-arm64-dts-qcom-msm8996-add-cluster-idle-states.patch
+a912fdf148601c12311172be38d406584c31892d7a865770d7c66905636ec108e908db562bfe31d36477aa5b9570e4cfd4ef2539ddb3fd629b261532fa23c803  0034-Input-synaptics-rmi4-follow-the-panel.patch
+b22f96ee404cbd566ac1d4e2374aa2e43e8bc94c962d1ecfa55178ae4eb80a43b328733bf037addb3aa800fb3d51ffd15c1c9c0eba4d11f0c6edece85e8fef46  0035-arm64-dts-qcom-msm8996-xiaomi-gemini-lgd-enable-touch.patch
 "

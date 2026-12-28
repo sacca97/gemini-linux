@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tommaso Sacchetti <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 10:35:00 +0100
+Subject: [PATCH] arm64: dts: qcom: msm8996-xiaomi-gemini-lgd: enable touch
+
+The touch controller was disabled because it is part of the display IC and
+its interrupt storms while the panel is off. Let it follow the panel instead.
+---
+--- a/arch/arm64/boot/dts/qcom/msm8996-xiaomi-gemini-lgd.dts
++++ b/arch/arm64/boot/dts/qcom/msm8996-xiaomi-gemini-lgd.dts
+@@ -24,10 +24,10 @@
+ 	synaptics@20 {
+ 		/*
+ 		 * On LGD TD4322 units the touch controller is part of the display
+-		 * IC and stops answering on I2C whenever the panel is powered down.
+-		 * Its level interrupt then storms (16k/s) and the error messages
+-		 * block the console.
++		 * IC. It stops answering on I2C and its level interrupt storms
++		 * whenever the panel is powered down, so it has to follow the panel.
+ 		 */
+-		status = "disabled";
++		panel = <&panel>;
++		syna,startup-delay-ms = <200>;
+ 	};
+ };

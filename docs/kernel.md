@@ -53,6 +53,8 @@ driver before sending anything upstream.
 | 0031 | PCI: qcom: add devices whose link comes up late | Fix | The Wi-Fi card is missing on about 1 boot in 8 because its link comes up after the kernel stops waiting; tested with a link held back on purpose; needs a Signed-off-by |
 | 0032 | firmware: psci: accept firmware that is always in OSI mode | Fix | Needed for 0033; tested; needs a Signed-off-by |
 | 0033 | arm64: dts: qcom: msm8996: add cluster idle states | Fix | CPU clusters power down when idle, about 5 mA; tested; needs a Signed-off-by |
+| 0034 | Input: synaptics-rmi4: follow the panel | Fix | Touch is part of the display chip and flooded interrupts with the screen off; tested; needs a Signed-off-by |
+| 0035 | arm64: dts: msm8996-xiaomi-gemini-lgd: enable touch | Board | Depends on 0034; needs a Signed-off-by |
 
 Dropped: the PCIe link-retry patch. It was safe but never recovered a natural link
 failure (see `docs/bringup-findings.md`).
