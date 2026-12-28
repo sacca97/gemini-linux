@@ -14,8 +14,9 @@ depend() {
 start_pre() {
 	# consoleblank is read-only at runtime; use the console escape (minutes)
 	printf '\033[9;1]' > /dev/tty0
-	# The incell touch controller dies whenever the panel powers down and then
-	# storms the console with I2C errors, which blocks unblanking. Unused on a
-	# headless server; the DTS patch disables it for good.
-	echo 2-0020 > /sys/bus/i2c/drivers/rmi4_i2c/unbind 2>/dev/null || true
+	# Kernels before r110 do not switch the touch controller off together with
+	# the panel. It then storms the console with I2C errors, which blocks
+	# unblanking, so detach it there.
+	[ -e /sys/bus/i2c/devices/2-0020/of_node/panel ] ||
+		echo 2-0020 > /sys/bus/i2c/drivers/rmi4_i2c/unbind 2>/dev/null || true
 }
