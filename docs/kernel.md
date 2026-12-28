@@ -50,7 +50,7 @@ driver before sending anything upstream.
 | 0028 | ASoC: codecs: wcd9335: disconnect TX ports after the DSP stops | Fix | About one recording in three was silent; tested as a module; needs a Signed-off-by |
 | 0029 | arm64: dts: qcom: msm8996: describe the crypto BAM | Fix | The crypto engine never started; tested; needs a Signed-off-by |
 | 0030 | arm64: dts: qcom: msm8996-xiaomi-common: keep modem memory in RAM | Fix | The regions had no RAM behind them on 3 GiB phones; rmtfs tested, modem not started; needs a Signed-off-by |
-| 0031 | PCI: qcom: wait for the endpoint before link training on MSM8996 | Fix | Likely fix for the missing Wi-Fi card, not proven; tested with an equivalent test patch, this version is not compiled yet; needs a Signed-off-by |
+| 0031 | PCI: qcom: wait for the endpoint before link training on MSM8996 | Fix | Likely fix for the missing Wi-Fi card, not proven; r108 boots with it; needs a Signed-off-by |
 
 Dropped: the PCIe link-retry patch. It was safe but never recovered a natural link
 failure (see `docs/bringup-findings.md`).

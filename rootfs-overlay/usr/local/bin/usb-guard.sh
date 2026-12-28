@@ -74,9 +74,12 @@ while :; do
 		noip=0
 	fi
 
-	if [ "$port" = DCP ] && [ "$(cat $BAT/status)" = Discharging ]; then nochg=$((nochg + 1)); else nochg=0; fi
+	# Go by the battery current (positive: draining). With charging held back
+	# (battery-mode) the status is "Not charging" even if the input is off.
+	cur=$(cat $BAT/current_now 2>/dev/null)
+	if [ "$port" = DCP ] && [ "${cur:-0}" -gt 50000 ]; then nochg=$((nochg + 1)); else nochg=0; fi
 	if [ $nochg -ge 3 ]; then
-		log "wall charger present but not charging, enabling the input"
+		log "wall charger present but the battery drains ($((cur / 1000)) mA), enabling the input"
 		echo 1 > $CHG/online; nochg=0
 	fi
 done

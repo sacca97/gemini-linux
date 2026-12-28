@@ -5,6 +5,10 @@
 charger (DCP, up to 3 A) has not been tested. Don't mark anything as passed without
 keeping the commands and output.
 
+**2026-12-28, r108, partly done:** moved from a computer to a wall charger, detected as
+DCP within 2 s, 1.6-1.7 A into the battery from 11 to 15 %, at most 33.0 C. Not done: a full
+charge, repeated plug cycles, load.
+
 ## Safety rules
 
 - Be present and keep the phone visible. Do not run this unattended.
