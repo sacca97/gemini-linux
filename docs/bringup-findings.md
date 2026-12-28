@@ -64,8 +64,10 @@ plain rescan; resetting it first (PERST#) makes it answer `ffffffff`, so the old
 "rescan does not help" results may be due to the resets before them. The bootstrap line
 (GPIO 46) of the vendor kernel is high on good and bad boots alike. The vendor kernel waits 10 ms after PERST# before link training,
 mainline does not: without the wait the first detection failed in 3 of 3 boots (link after
-12.6 ms), with it the link was up within 4 ms in 3 of 3. `patches/kernel/0031` adds it.
-**Not proven to fix the missing card**: watch for `Phy link never came up` on r108.
+12.6 ms), with it the link was up within 4 ms in 3 of 3. **It does not fix the missing
+card**: r108 with the wait failed once in 3 boots. A plain rescan 30 s later found the card.
+`patches/kernel/0031` now keeps checking the link for 30 s and rescans by itself.
+Why the link is late is not known.
 
 Mitigation: `wifi-guard` reboots if `0000:01:00.0` is missing 90 s after boot,
 at most twice in a row (counter in `/var/lib/wifi-guard`). Not yet seen firing
@@ -88,6 +90,7 @@ on real hardware. A reboot fixes it about 90 % of the time.
 - Bluetooth: `Frame reassembly failed (-84)` once per boot, between the two firmware downloads. Harmless. Ignoring input during the speed change does not help.
 - Notification light: the RGB LED at the top left is on the PMI8994 and works: `/sys/class/leds/rgb:status`, `multi_intensity` is in the order blue, green, red (0-511).
 - Idle power on battery, r108, screen off (one run, 8 s per step, turned off one after the other): everything on 280-300 mA, USB network and Wi-Fi off 190 mA, two fast cores off as well 165 mA. The screen seems to cost about 185 mA. The SoC never enters `vlow` or `vmin` (`/sys/kernel/debug/qcom_stats`).
+- Idle power after the fixes: about 155 mA with everything on and the screen off (15 runs of 10 s, 144-219 mA). Compared with above: Wi-Fi power saving, no bus held at maximum, and cluster idle states (`patches/kernel/0032`, `0033`; those alone about 5 mA). `vlow` and `vmin` still need a system idle state, with the MPM to wake up from it.
 - Bus votes: the kernel keeps every bus at its maximum until all its users have a driver (`sync_state() pending due to c00000.video-codec`). `venus_core` was blacklisted for a lean server, so that never happened. With the driver loaded the votes drop and the phone uses 20-25 mA less. `83000.rng` holds back only the clock controller; giving it a driver saved nothing.
 - Do not read `/sys/kernel/debug/regmap/6400000.clock-controller/registers`: it panics the kernel (SError).
 - USB-C role: the TUSB320L starts as plain dual role, so against a Mac the phone sometimes became the host: no USB network, and it powered the Mac at up to 1.5 A from the battery. The port should prefer device mode (Try.SNK) and be the host only for accessories. `usb-prefer-device` (run by `usb-guard`) sets that on any kernel, but too late if the phone already booted as host: on r1 and r101 the 5 V output can then stay on until a reset. `patches/kernel/0014` sets it at probe and fixes the stuck output; r107 came up in device mode on every boot so far. Host mode with an accessory is untested.
@@ -95,7 +98,7 @@ on real hardware. A reboot fixes it about 90 % of the time.
 - Display: only ~5 `pp done time out, lm=2` messages per boot (at boot, 3 when the panel blanks, 1 on wake). Harmless; the command-mode panel misses its frame-done signal across on/off transitions.
 - DSPs: `adsp` and `slpi` run and are unused on a headless server. Stopping them saved only ~1-2 C and ~7 mA, so it is not automated. The modem stays offline.
 - Camera modules are blacklisted from autoload (`/etc/modprobe.d/headless-blacklist.conf`); remove lines to re-enable.
-- Wi-Fi: QCA6174 on PCIe, `ath10k`. The generic fallback `board.bin` gives a very weak radio (-84 dBm next to the access point, no 5 GHz); the phone's own `modem/image/bdwlan30.bin` fixes it (`scripts/pull-stock-firmware.sh`, `docs/eduroam.md`). Regulatory domain FR, power save off.
+- Wi-Fi: QCA6174 on PCIe, `ath10k`. The generic fallback `board.bin` gives a very weak radio (-84 dBm next to the access point, no 5 GHz); the phone's own `modem/image/bdwlan30.bin` fixes it (`scripts/pull-stock-firmware.sh`, `docs/eduroam.md`). Regulatory domain FR, power save on (45-75 mA less, pings 40-75 ms).
 - Access: `ssh sacca@172.16.42.1`; the password is in `.build/credentials/user-password.txt` and also works for `sudo`. SSH password login is enabled in the overlay as a temporary measure. After each flash, remove the stale host key: `ssh-keygen -f ~/.ssh/known_hosts.gemini -R 172.16.42.1`.
 
 ## Battery bypass

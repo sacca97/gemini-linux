@@ -6,7 +6,7 @@ maintainer="Tommaso Sacchetti <noreply@example.invalid>"
 _flavor="postmarketos-qcom-msm8996"
 pkgname=linux-$_flavor
 pkgver=6.19.5
-pkgrel=108
+pkgrel=109
 pkgdesc="Kernel close to mainline with extra patches for Qualcomm MSM8996 devices"
 arch="aarch64"
 _carch="arm64"
@@ -65,7 +65,9 @@ source="
 	0028-ASoC-codecs-wcd9335-disconnect-TX-ports-after-the-DSP.patch
 	0029-arm64-dts-qcom-msm8996-describe-the-crypto-BAM.patch
 	0030-arm64-dts-qcom-msm8996-xiaomi-common-keep-modem-memor.patch
-	0031-PCI-qcom-wait-for-the-endpoint-before-link-training-o.patch
+	0031-PCI-qcom-add-devices-whose-link-comes-up-late.patch
+	0032-firmware-psci-accept-firmware-that-is-always-in-OSI.patch
+	0033-arm64-dts-qcom-msm8996-add-cluster-idle-states.patch
 "
 builddir="$srcdir/linux-$_tag"
 
@@ -127,5 +129,7 @@ ab96bb5b46c01447ce4056d09d3e9e4a92d033140505ada384e22315785c07af78dfe56017ca33ec
 588cabe1a92a9c9dd34b73cfe5cf620f2b9d4d6909a08a06723f2ce36e2be0b9db0adc7739087100b40ba47a186a5f8f08a26f9ac8051796928a7b67ba450a54  0028-ASoC-codecs-wcd9335-disconnect-TX-ports-after-the-DSP.patch
 9620bd1b593c9cbf138ed60da1b19cfaff1e5d1b4faf9c012183c4a4386f6adc3fe3474daa98268dd266252d1cc56be1d957a79eac9020baa6c2bb3b3b0db7cd  0029-arm64-dts-qcom-msm8996-describe-the-crypto-BAM.patch
 53d3a65eea56ee7d51d48119a2d94afadaef98a0aae4c60dbdbcef761255b3de4a3dad813fd71c7732a67102926962a1267d89224896be8d0cd6f9bf14c287d9  0030-arm64-dts-qcom-msm8996-xiaomi-common-keep-modem-memor.patch
-df8689242073fda935dffe2bcd22ec300a149caed2002aa8ec68c6fb97f20874f492a4da0c6aa9c32b574f4b1a0beb688d9e6911acfff0ae40654ca12cc126e9  0031-PCI-qcom-wait-for-the-endpoint-before-link-training-o.patch
+70b1d30cd838f2863d372c934e53ad9623036a51bb9d0e43feb424ccab23400395ba8c0a3d67071ab43b67fe172978734b2491c064d52fe8d32493c1cb99ed3d  0031-PCI-qcom-add-devices-whose-link-comes-up-late.patch
+902b0bee306c881454145818c7906ca3a7fa6f94cb031a12a50dbf0dbe920a12ecc8ca623a3889967b49fb35c0486c0ff97cbba6ce87e740e7b4505ee02079ba  0032-firmware-psci-accept-firmware-that-is-always-in-OSI.patch
+93ed02903084feea4c3458ef70c06ae475c5fb712c47f8d477b8dfd91e336214a54968820f90b2ef4de5381ced3d0edb513adfec8f4f593ffa8fe7f7b938c676  0033-arm64-dts-qcom-msm8996-add-cluster-idle-states.patch
 "
