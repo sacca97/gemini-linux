@@ -6,7 +6,7 @@ maintainer="Tommaso Sacchetti <noreply@example.invalid>"
 _flavor="postmarketos-qcom-msm8996"
 pkgname=linux-$_flavor
 pkgver=6.19.5
-pkgrel=111
+pkgrel=119
 pkgdesc="Kernel close to mainline with extra patches for Qualcomm MSM8996 devices"
 arch="aarch64"
 _carch="arm64"
@@ -74,6 +74,10 @@ source="
 	0037-drm-fb-helper-keep-a-blanked-display-off-on-lastclose.patch
 	0038-drm-msm-drop-the-bandwidth-vote-while-the-GPU-is-off.patch
 	0039-arm64-dts-qcom-msm8996-add-GPU-memory-bandwidth.patch
+	0040-regulator-qcom_spmi-do-not-wait-on-jiffies-for-the-SAW.patch
+	0041-soc-qcom-add-CPR3-for-the-CPU-supply-of-MSM8996.patch
+	0042-clk-qcom-cpu-8996-keep-the-cluster-awake-while-the-rate-changes.patch
+	0043-cpuidle-psci-do-not-save-the-CPU-for-a-state-that-keeps-it.patch
 "
 builddir="$srcdir/linux-$_tag"
 
@@ -104,7 +108,7 @@ package() {
 }
 sha512sums="
 dd30dd113ad9f0b4ab3771ea655de2becce7ddaf5066d2f860b7bb1eb78573137313191d9da740b152348f9f89894ace2bb94fb195e340f7b6dabedeebbc929f  linux-v6.19.5-msm8996.tar.gz
-6f92c5d50b5187ed4146b44ec4dd3719b24050ee9eceed371038fabca05868218d9a171f12ad03343c4143497ae34c7f8fa4aeb53e82be946dd03e5e1bea6bc7  config-postmarketos-qcom-msm8996.aarch64
+86f41c98cdb35b2c374d0dba13b75479fd5f06b70c42e7ae3180c9d9e5fbae1e1b664800308d81083601fc70be21aa3467dac76290b90d6ec3524076281423c8  config-postmarketos-qcom-msm8996.aarch64
 4793afd0211aecf16a80852a04a833cafd859bf52ad5d3a75fc308b0e76d86777921ff2778a49931917995841c9cf4c40152ff7e79cc77a7b97bbe86cd141d67  0001-power-supply-qcom_fg-initialise-SRAM-state-before-re.patch
 1f9150a54b977c8c74669bcc02d1a23f0130c16c8565c3f847365fd329747dba115badf257eb1155e6cc3fc84ad1797e89d43bab1b6a5c37dd640271ed58587c  0002-backlight-qcom-wled-do-not-enable-the-OVP-IRQ-twice.patch
 ee81030f9608a0091b9831793607a594ee718322ba143a3147019df6dd5dc089d4411ecc5a478387c7936426ad820613ce01e5ec8d8498f947de1cb018f58c19  0003-arm64-dts-msm8996-add-the-APSS-watchdog.patch
@@ -144,4 +148,8 @@ b22f96ee404cbd566ac1d4e2374aa2e43e8bc94c962d1ecfa55178ae4eb80a43b328733bf037addb
 da2c4e986b32a49e213c646e1a97f5a8ce45a1637fb3366f3c12dc4d1a0e9981c1de7c270246e20d110bcbbedc96f0c6b3cc2e896234cdfeab81025c39d80988  0037-drm-fb-helper-keep-a-blanked-display-off-on-lastclose.patch
 ab64d21a644406c63fb6961aae88573e46bf22aa94ed217c6049cec0b944f98ed07f3e390aecd227c3a7f97522d38a13cd27542d8c631fa33fd935376fcce5dd  0038-drm-msm-drop-the-bandwidth-vote-while-the-GPU-is-off.patch
 f69fefcc1ce0108a6bdb74f449ea8c02492d6b6d6a84cb2af4d59f66cb04425c6a42c533ffee3b339e6bec6e77be54726d9ee96b5bef64ce8f95af19f139a847  0039-arm64-dts-qcom-msm8996-add-GPU-memory-bandwidth.patch
+5eaee83712f157c2255197de46cae95e41cae8b30012b127e75f0674cf5d9fc83f7054d9f70894207211dea276a7f5c5b4ed2c5041d85b6fc6e9fc29d2461456  0040-regulator-qcom_spmi-do-not-wait-on-jiffies-for-the-SAW.patch
+02d73f4cdfe966f38baf7c6f0e5791fab68e6ec30b26b4cdf8db2dfe57e3abfc90af33ee66fce515d6c9f352a15a5d291d53e66a038239b76eee981360ebe973  0041-soc-qcom-add-CPR3-for-the-CPU-supply-of-MSM8996.patch
+77208c0ee7abda734b7448a04e60e6d0e130fbd20b80770572ca77aea04b570c93766ccea11534d79f945e5b4c0c1c49e2a5d32899ca119a568037bcbc1ae258  0042-clk-qcom-cpu-8996-keep-the-cluster-awake-while-the-rate-changes.patch
+d2933bdf8e5ebaf6e70bc65f410e968bfec59e118e460a805a24e9a20fb2b2968ac3173ac8422ff3bb776a9601565489209dce433b0cc6c975afcfc223b9dac9  0043-cpuidle-psci-do-not-save-the-CPU-for-a-state-that-keeps-it.patch
 "
