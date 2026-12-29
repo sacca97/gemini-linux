@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tommaso Sacchetti <noreply@example.invalid>
+Date: Sun, 27 Dec 2026 18:35:00 +0100
+Subject: [PATCH] power: supply: qcom-smbchg: keep charging on a DCP when the
+ USB bus suspends
+
+dwc3 forwards the gadget's VBUS draw to the charger as
+INPUT_CURRENT_LIMIT. The composite gadget asks for 0 mA on disconnect and
+2 mA on suspend, and the charger driver suspends the USB input for any
+limit below 100 mA. If such a request lands after a wall charger was
+detected, the input stays off and the battery drains while plugged in.
+
+Ignore limits below 100 mA while a DCP is present. Writing 0 to the
+online property still turns the input off. Other port types are unchanged.
+
+On a Xiaomi Mi 5, requesting 2 mA on a DCP reproduces the fault, with
+USBIN_SUSPEND_BIT set. The patched driver has not been tested yet.
+---
+ drivers/power/supply/qcom-smbchg.c | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/drivers/power/supply/qcom-smbchg.c b/drivers/power/supply/qcom-smbchg.c
+index dfa8f22e2..d6764775d 100644
+--- a/drivers/power/supply/qcom-smbchg.c
++++ b/drivers/power/supply/qcom-smbchg.c
+@@ -1324,6 +1324,19 @@ static int smbchg_set_property(struct power_supply *psy,
+ 		ret = smbchg_charging_set_ilim(chip, val->intval);
+ 		break;
+ 	case POWER_SUPPLY_PROP_INPUT_CURRENT_LIMIT:
++		/*
++		 * The USB gadget stack requests 0 or 2 mA when the bus is
++		 * disconnected or suspended. A DCP has no data connection, so
++		 * its bus always looks suspended, but that limit does not
++		 * apply to it. Do not let it turn the charger off.
++		 */
++		if (val->intval < smbchg_lc_ilim_options[0] &&
++		    smbchg_usb_is_present(chip) &&
++		    smbchg_usb_get_type(chip) == POWER_SUPPLY_USB_TYPE_DCP) {
++			ret = 0;
++			break;
++		}
++
+ 		ret = smbchg_usb_set_ilim(chip, val->intval);
+ 		if (ret > 0)
+ 			ret = 0;

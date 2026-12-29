@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Yassine Oudjana <y.oudjana@protonmail.com>
+Date: Mon, 7 Nov 2022 20:14:20 +0300
+Subject: [PATCH] arm64: dts: qcom: msm8996-oneplus-common: Enable SMBCHG
+
+Enable the PMIC charger on OnePlus devices.
+
+Signed-off-by: Yassine Oudjana <y.oudjana@protonmail.com>
+(cherry picked from commit cb2d511d1b976e736c597c0289701a976a963326)
+---
+ arch/arm64/boot/dts/qcom/msm8996-oneplus-common.dtsi | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/msm8996-oneplus-common.dtsi b/arch/arm64/boot/dts/qcom/msm8996-oneplus-common.dtsi
+index 9f62778e5..10084ca78 100644
+--- a/arch/arm64/boot/dts/qcom/msm8996-oneplus-common.dtsi
++++ b/arch/arm64/boot/dts/qcom/msm8996-oneplus-common.dtsi
+@@ -325,6 +325,12 @@ vdd_gfx: s2 {
+ 	};
+ };
+ 
++&pmi8996_smbchg {
++	monitored-battery = <&battery>;
++
++	status = "okay";
++};
++
+ &q6asmdai {
+ 	#address-cells = <1>;
+ 	#size-cells = <0>;
+@@ -838,4 +844,6 @@ &usb3_dwc3 {
+ 	phy-names = "usb2-phy";
+ 
+ 	maximum-speed = "high-speed";
++
++	usb-psy-name = "qcom-smbchg-usb";
+ };

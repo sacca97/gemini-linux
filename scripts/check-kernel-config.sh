@@ -8,7 +8,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILD_DIR="$ROOT/.build"
 CONFIG=""
 
-CONFIG="$(find "$BUILD_DIR/pmb-work" -path '*linux-v6.19.5-msm8996/.config' -type f -print -quit 2>/dev/null || true)"
+CONFIG="$(find "$BUILD_DIR/pmb-work" -path '*linux-7.4/.config' -type f -print -quit 2>/dev/null || true)"
 CONFIG_SOURCE="built tree"
 
 if [ -z "$CONFIG" ] || [ ! -r "$CONFIG" ]; then
@@ -39,7 +39,8 @@ check_set() {
 check_unset() {
     local symbol="$1" value
     value="$(grep -E "^${symbol}=|^# ${symbol} is not set" "$CONFIG" | head -1 || true)"
-    if [ "$value" = "# ${symbol} is not set" ]; then
+    # an option whose dependencies are off is missing altogether
+    if [ -z "$value" ] || [ "$value" = "# ${symbol} is not set" ]; then
         echo "PASS  $symbol is not set"
     else
         echo "FAIL  expected ${symbol} unset, got: ${value:-<missing>}"
@@ -66,12 +67,17 @@ check_set CONFIG_ARM_PSCI_CPUIDLE y
 check_set CONFIG_DRM_PANEL_LGD_TD4322 m
 check_set CONFIG_TUN m
 check_set CONFIG_SND_SOC_TFA989X m
+check_set CONFIG_BOOTPARAM_SOFTLOCKUP_PANIC 1
+check_set CONFIG_BOOTPARAM_HARDLOCKUP_PANIC y
+check_set CONFIG_QCOM_CPR3_MSM8996 y
+check_set CONFIG_NF_TABLES m
 check_set CONFIG_USB_ACM m
 check_set CONFIG_IP_SET m
 check_set CONFIG_IP_SET_HASH_NET m
 check_set CONFIG_NETFILTER_XT_SET m
 check_set CONFIG_IPV6_ROUTE_INFO y
 check_unset CONFIG_FW_LOADER_USER_HELPER_FALLBACK
+check_unset CONFIG_CRYPTO_DEV_QCE
 
 echo
 echo "Kernel release:"

@@ -1,16 +1,16 @@
 # Kernel config based on: arch/arm64/configs/defconfig
 # Contributor: Yassine Oudjana (Tooniis) <y.oudjana@protonmail.com>
-# Based on pmaports device/testing/linux-postmarketos-qcom-msm8996 (v26.06), plus
-# the series in patches/kernel/ of this repository.
+# Based on pmaports device/testing/linux-postmarketos-qcom-msm8996 (v26.06). Builds the
+# kernel.org release with the series in patches/kernel/ of this repository.
 maintainer="Tommaso Sacchetti <noreply@example.invalid>"
 _flavor="postmarketos-qcom-msm8996"
 pkgname=linux-$_flavor
-pkgver=6.19.5
-pkgrel=119
+pkgver=7.4.0
+pkgrel=100
 pkgdesc="Kernel close to mainline with extra patches for Qualcomm MSM8996 devices"
 arch="aarch64"
 _carch="arm64"
-url="https://gitlab.com/msm8996-mainline/linux"
+url="https://www.kernel.org"
 license="GPL-2.0-only"
 options="!strip !check !tracedeps
 	pmb:cross-native
@@ -31,59 +31,118 @@ makedepends="
 "
 
 # Source
-_tag=v${pkgver//_/-}-msm8996
+_kver=${pkgver%.0}
 source="
-	linux-$_tag.tar.gz::$url/-/archive/$_tag/linux-$_tag.tar.gz
+	https://cdn.kernel.org/pub/linux/kernel/v${_kver%%.*}.x/linux-$_kver.tar.xz
 	config-$_flavor.$arch
-	0001-power-supply-qcom_fg-initialise-SRAM-state-before-re.patch
-	0002-backlight-qcom-wled-do-not-enable-the-OVP-IRQ-twice.patch
-	0003-arm64-dts-msm8996-add-the-APSS-watchdog.patch
-	0004-arm64-dts-msm8996-mark-the-CPU-power-collapse-state-.patch
-	0005-arm64-dts-msm8996-xiaomi-gemini-enable-the-USB-PHY-r.patch
-	0006-arm64-dts-msm8996-xiaomi-gemini-describe-the-two-wir.patch
-	0007-drm-panel-add-LG-Display-TD4322-command-mode-panel-d.patch
-	0008-arm64-dts-qcom-add-msm8996-xiaomi-gemini-lgd-for-LG-.patch
-	0009-power-supply-qcom-smbchg-add-charge_behaviour-inhibi.patch
-	0010-arm64-dts-msm8996-xiaomi-common-clock-the-codec-duri.patch
-	0011-ASoC-qcom-apq8096-support-the-quaternary-MI2S-playba.patch
-	0012-arm64-dts-msm8996-xiaomi-gemini-add-the-loudspeaker.patch
-	0013-power-supply-qcom-smbchg-keep-charging-on-a-DCP-when.patch
-	0014-usb-tusb320-dwc3-prefer-device-mode-on-a-dual-role-p.patch
-	0015-clk-qcom-cpu-8996-move-off-the-ACD-leg-while-the-PLL.patch
-	0016-ASoC-qdsp6-q6asm-dai-close-a-stopped-stream-in-prepa.patch
-	0017-slimbus-qcom-ngd-ctrl-Implement-disable_stream-callb.patch
-	0018-ASoC-qcom-q6asm-Reset-PCM-positions-when-preparing-a.patch
-	0019-slimbus-qcom-ngd-ctrl-fix-OF-node-refcount.patch
-	0020-slimbus-qcom-ngd-ctrl-Fix-up-platform_driver-registr.patch
-	0021-slimbus-qcom-ngd-ctrl-Fix-probe-error-path-ordering.patch
-	0022-slimbus-qcom-ngd-ctrl-Correct-PDR-and-SSR-cleanup-ow.patch
-	0023-slimbus-qcom-ngd-ctrl-Register-callbacks-after-creat.patch
-	0024-slimbus-qcom-ngd-ctrl-Initialize-controller-resource.patch
-	0025-slimbus-qcom-ngd-ctrl-Balance-pm_runtime-enablement-.patch
-	0026-slimbus-qcom-ngd-ctrl-Avoid-ABBA-on-tx_lock-ctrl-loc.patch
-	0027-slimbus-qcom-ngd-ctrl-Fix-potential-DMA-buffer-leaks.patch
-	0028-ASoC-codecs-wcd9335-disconnect-TX-ports-after-the-DSP.patch
-	0029-arm64-dts-qcom-msm8996-describe-the-crypto-BAM.patch
-	0030-arm64-dts-qcom-msm8996-xiaomi-common-keep-modem-memor.patch
-	0031-PCI-qcom-add-devices-whose-link-comes-up-late.patch
-	0032-firmware-psci-accept-firmware-that-is-always-in-OSI.patch
-	0033-arm64-dts-qcom-msm8996-add-cluster-idle-states.patch
-	0034-Input-synaptics-rmi4-follow-the-panel.patch
-	0035-arm64-dts-qcom-msm8996-xiaomi-gemini-lgd-enable-touch.patch
-	0036-slimbus-qcom-ngd-ctrl-handle-a-failed-DMA-setup.patch
-	0037-drm-fb-helper-keep-a-blanked-display-off-on-lastclose.patch
-	0038-drm-msm-drop-the-bandwidth-vote-while-the-GPU-is-off.patch
-	0039-arm64-dts-qcom-msm8996-add-GPU-memory-bandwidth.patch
-	0040-regulator-qcom_spmi-do-not-wait-on-jiffies-for-the-SAW.patch
-	0041-soc-qcom-add-CPR3-for-the-CPU-supply-of-MSM8996.patch
-	0042-clk-qcom-cpu-8996-keep-the-cluster-awake-while-the-rate-changes.patch
-	0043-cpuidle-psci-do-not-save-the-CPU-for-a-state-that-keeps-it.patch
+	0001-dt-bindings-media-camss-qcom-msm8996-camss-Add-CAMSS.patch
+	0002-arm64-dts-qcom-msm8996-Add-CAMSS-power-domain-and-po.patch
+	0003-media-qcom-camss-Add-8x96-power-domain-names.patch
+	0004-drm-msm-dsi-improve-power-management.patch
+	0005-arm64-dts-qcom-msm8996-xiaomi-common-Fix-TUSB320l-in.patch
+	0006-arm64-dts-qcom-msm8996-oneplus3t-Rebase-on-MSM8996-P.patch
+	0007-arm64-dts-qcom-msm8996pro-oneplus3t-Add-msm-id.patch
+	0008-arm64-dts-qcom-msm8996pro-xiaomi-scorpio-Remove-DSI-.patch
+	0009-arm64-dts-qcom-msm8996-xiaomi-oneplus-common-Remove-.patch
+	0010-arm64-dts-qcom-msm8996-sony-xperia-tone-Add-firmware.patch
+	0011-arm64-dts-qcom-msm8996-sony-xperia-tone-Remove-maxcp.patch
+	0012-drm-panel-Add-support-for-SONY-JDI-Synaptics-panel.patch
+	0013-arm64-dts-qcom-msm8996-tone-Add-display-support.patch
+	0014-arm64-dts-qcom-msm8996-sony-xperia-tone-kagura-add-j.patch
+	0015-arm64-dts-qcom-msm8996-sony-xperia-tone-keyaki-add-j.patch
+	0016-drm-panel-Add-Samsung-S6E3FA3-MIPI-DSI-panel-driver.patch
+	0017-drm-panel-Add-Samsung-S6E3FA5-MIPI-DSI-panel-driver.patch
+	0018-arm64-dts-qcom-msm8996-oneplus-common-Add-display-pa.patch
+	0019-arm64-dts-qcom-msm8996-ZTE-Axon-7-support.patch
+	0020-arm-smmu-implement-qcom-no-smr-check.patch
+	0021-iommu-arm-smmu-Implement-qcom-skip-init.patch
+	0022-arm64-dts-qcom-msm8996-xiaomi-scorpio-Enable-MDP-SMM.patch
+	0023-HACK-arm64-dts-qcom-xiaomi-scorpio-Remove-power-doma.patch
+	0024-drm-panel-Add-driver-for-LG.Philips-SW43101-DSI-vide.patch
+	0025-arm64-dts-qcom-msm8996-xiaomi-scorpio-Enable-panel.patch
+	0026-dt-bindings-power-supply-Add-DT-schema-for-Qualcomm-.patch
+	0027-arm64-dts-qcom-pmi8994-Add-SMBCHG.patch
+	0028-arm64-dts-qcom-pmi8996-Add-SMBCHG.patch
+	0029-arm64-dts-qcom-msm8996-xiaomi-Add-battery-data.patch
+	0030-arm64-dts-qcom-msm8996-xiaomi-Enable-SMBCHG.patch
+	0031-soc-qcom-Add-PMIC-secure-register-write-helpers.patch
+	0032-util_macros.h-Add-macro-to-find-closest-smaller-valu.patch
+	0033-power-supply-Add-driver-for-Qualcomm-SMBCHG.patch
+	0034-arm64-dts-qcom-msm8996-oneplus-common-Enable-SMBCHG.patch
+	0035-arm64-dts-qcom-msm8996-xiaomi-common-Add-VBUS-power-.patch
+	0036-arm64-dts-qcom-msm8996-oneplus-common-Add-VBUS-power.patch
+	0037-usb-dwc3-Add-support-for-VBUS-power-control.patch
+	0038-dt-bindings-power-supply-Add-DT-schema-for-qcom-fg.patch
+	0039-arm64-dts-qcom-pmi8994-Add-fuel-gauge.patch
+	0040-arm64-dts-qcom-pmi8996-Add-fuel-gauge.patch
+	0041-arm64-dts-qcom-msm8996-xiaomi-Enable-PMIC-fuel-gauge.patch
+	0042-power-supply-Add-driver-for-Qualcomm-PMIC-fuel-gauge.patch
+	0043-input-add-Qualcomm-SPMI-haptics-driver.patch
+	0044-arm64-dts-qcom-pmi8994-Add-haptics.patch
+	0045-arm64-dts-qcom-msm8996-xiaomi-Enable-haptics.patch
+	0046-arm64-dts-qcom-msm8996-Add-CPU-cooling-support.patch
+	0047-arm64-dts-qcom-msm8996-xiaomi-common-Fix-dsi0-suppli.patch
+	0048-arm64-dts-qcom-msm8996-xiaomi-gemini-Add-second-boar.patch
+	0049-arm64-dts-qcom-msm8996-xiaomi-scorpio-Enable-CAMSS.patch
+	0050-media-i2c-Add-a-driver-for-Sony-IMX318.patch
+	0051-dt-bindings-extcon-usbc-fusb301-Add-bindings-for-FUS.patch
+	0052-extcon-Add-onsemi-FUSB301-driver.patch
+	0053-arm64-dts-qcom-msm8996-oneplus3-Add-FUSB301.patch
+	0054-remoteproc-qcom-Report-last-event-on-SSR-notifier-re.patch
+	0055-ASoC-dt-bindings-wcd9335-Add-AIF4_CAP.patch
+	0056-ASoC-wcd9335-Add-AIF4_CAP.patch
+	0057-arm64-dts-qcom-msm8996-xiaomi-Commonize-and-expand-s.patch
+	0058-arm64-dts-qcom-msm8996pro-xiaomi-scorpio-Add-rear-ca.patch
+	0059-arm64-dts-qcom-msm8996-oneplus3-disable-usb3-clock-t.patch
+	0060-arm64-dts-qcom-msm8996pro-oneplus3t-use-per-panel-dt.patch
+	0061-dt-bindings-arm-qcom-Add-Xiaomi-Mi-5s.patch
+	0062-arm64-dts-qcom-msm8996pro-xiaomi-capricorn-Add-suppo.patch
+	0063-iio-Add-Qualcomm-Sensor-Manager-driver.patch
+	0064-soc-qcom-Add-in-kernel-sensors-registry-implementati.patch
+	0065-remoteproc-qcom-Enable-in-kernel-sns-reg.patch
+	0066-power-supply-qcom_fg-initialise-SRAM-state-befo.patch
+	0067-backlight-qcom-wled-do-not-enable-the-OVP-IRQ-t.patch
+	0068-arm64-dts-msm8996-add-the-APSS-watchdog.patch
+	0069-arm64-dts-msm8996-mark-the-CPU-power-collapse-s.patch
+	0070-arm64-dts-msm8996-xiaomi-gemini-enable-the-USB-.patch
+	0071-arm64-dts-msm8996-xiaomi-gemini-describe-the-tw.patch
+	0072-drm-panel-add-LG-Display-TD4322-command-mode-pa.patch
+	0073-arm64-dts-qcom-add-msm8996-xiaomi-gemini-lgd-fo.patch
+	0074-power-supply-qcom-smbchg-add-charge_behaviour-i.patch
+	0075-arm64-dts-msm8996-xiaomi-common-clock-the-codec.patch
+	0076-ASoC-qcom-apq8096-support-the-quaternary-MI2S-p.patch
+	0077-arm64-dts-msm8996-xiaomi-gemini-add-the-loudspe.patch
+	0078-power-supply-qcom-smbchg-keep-charging-on-a-DCP.patch
+	0079-usb-tusb320-dwc3-prefer-device-mode-on-a-dual-r.patch
+	0080-clk-qcom-cpu-8996-move-off-the-ACD-leg-while-th.patch
+	0081-ASoC-codecs-wcd9335-disconnect-TX-ports-after-t.patch
+	0082-arm64-dts-qcom-msm8996-describe-the-crypto-BAM.patch
+	0083-arm64-dts-qcom-msm8996-xiaomi-common-keep-modem.patch
+	0084-firmware-psci-accept-firmware-that-is-always-in.patch
+	0085-arm64-dts-qcom-msm8996-add-cluster-idle-states.patch
+	0086-Input-synaptics-rmi4-follow-the-panel.patch
+	0087-arm64-dts-qcom-msm8996-xiaomi-gemini-lgd-enable.patch
+	0088-slimbus-qcom-ngd-ctrl-handle-a-failed-DMA-setup.patch
+	0089-drm-fb-helper-keep-a-blanked-display-off-on-las.patch
+	0090-drm-msm-drop-the-bandwidth-vote-while-the-GPU-i.patch
+	0091-arm64-dts-qcom-msm8996-add-GPU-memory-bandwidth.patch
+	0092-soc-qcom-add-CPR3-for-the-CPU-supply-of-MSM8996.patch
+	0093-clk-qcom-cpu-8996-keep-the-cluster-awake-while-.patch
+	0094-cpuidle-psci-do-not-save-the-CPU-for-a-state-th.patch
+	0095-PCI-qcom-add-devices-whose-link-comes-up-late.patch
+	0096-regulator-qcom_spmi-do-not-wait-on-jiffies-for-.patch
+	0097-ASoC-qdsp6-q6asm-dai-close-a-stopped-stream-in-.patch
+	0098-dt-bindings-input-add-the-header-for-Qualcomm-SPMI-h.patch
+	0099-PCI-qcom-late-link-7.4-has-no-link-up-interrupt-to-r.patch
+	0100-arm64-dts-qcom-msm8996-xiaomi-gemini-leave-the-crypt.patch
+	0101-arm64-dts-qcom-msm8996-follow-the-renamed-TE-pin-sta.patch
 "
-builddir="$srcdir/linux-$_tag"
+builddir="$srcdir/linux-$_kver"
 
 prepare() {
 	default_prepare
 	cp "$srcdir/config-$_flavor.$CARCH" .config
+	make ARCH="$_carch" LLVM=1 olddefconfig
 }
 
 build() {
@@ -107,49 +166,107 @@ package() {
 		INSTALL_DTBS_PATH="$pkgdir"/boot/dtbs
 }
 sha512sums="
-dd30dd113ad9f0b4ab3771ea655de2becce7ddaf5066d2f860b7bb1eb78573137313191d9da740b152348f9f89894ace2bb94fb195e340f7b6dabedeebbc929f  linux-v6.19.5-msm8996.tar.gz
-86f41c98cdb35b2c374d0dba13b75479fd5f06b70c42e7ae3180c9d9e5fbae1e1b664800308d81083601fc70be21aa3467dac76290b90d6ec3524076281423c8  config-postmarketos-qcom-msm8996.aarch64
-4793afd0211aecf16a80852a04a833cafd859bf52ad5d3a75fc308b0e76d86777921ff2778a49931917995841c9cf4c40152ff7e79cc77a7b97bbe86cd141d67  0001-power-supply-qcom_fg-initialise-SRAM-state-before-re.patch
-1f9150a54b977c8c74669bcc02d1a23f0130c16c8565c3f847365fd329747dba115badf257eb1155e6cc3fc84ad1797e89d43bab1b6a5c37dd640271ed58587c  0002-backlight-qcom-wled-do-not-enable-the-OVP-IRQ-twice.patch
-ee81030f9608a0091b9831793607a594ee718322ba143a3147019df6dd5dc089d4411ecc5a478387c7936426ad820613ce01e5ec8d8498f947de1cb018f58c19  0003-arm64-dts-msm8996-add-the-APSS-watchdog.patch
-2e2981b03fe26803a6c2bad05ac1a5e604e98fa8eb36404dbd1f3a30def63a094cb1bba961b9e55413a4de541fc30e02a6fe9dc2fa6ac9353dd96cd962e41323  0004-arm64-dts-msm8996-mark-the-CPU-power-collapse-state-.patch
-ecacf84d958506f73b52011511072e8be7846317a51486aae1729fbc6fbe371f3c94ab28e810981e71c7bd733b27b36e8719211bad95bfc4c9035ed5e7ec8734  0005-arm64-dts-msm8996-xiaomi-gemini-enable-the-USB-PHY-r.patch
-e523be2d07a72a7cf5b2f89890e0d908b20543b82c88c34ef04ebafb9c07f6f70e46e4f5f6d982f94dbdd5d00f1d24b5585bfcf6334392bc2e4fbf1258b60d78  0006-arm64-dts-msm8996-xiaomi-gemini-describe-the-two-wir.patch
-b2b92567c17036246f6a9333b24534a1bc8ec00fd9677b089c2a357bd7f19d6e5e1d0a1bacd9eb6bd78acba2b073e61700d69aac423f64ef87c9afdf9926596a  0007-drm-panel-add-LG-Display-TD4322-command-mode-panel-d.patch
-86aff6b2655458614aff417cbd828f33dc126c3b9ce59fda5f27f30b80fe688e06685eb4f5e62e3b609fa4d990f3bafda872db689f1740527dbdd49422be54f8  0008-arm64-dts-qcom-add-msm8996-xiaomi-gemini-lgd-for-LG-.patch
-e367433b091e46c3866bc303e553178b3d916b31f9d10cec7f4aa2b5c27191009c71be7b262a98389378c248657bfe8e4db43c1f291e1ace45e0434489428149  0009-power-supply-qcom-smbchg-add-charge_behaviour-inhibi.patch
-598a2260c8f0672f89b0e1c7af3c6b89f23afd90733be9f20960d6ae7b5da1a642d1adcf28a048f06d35484a4a3b4b87586f515f7e478dce2596e55131802d2e  0010-arm64-dts-msm8996-xiaomi-common-clock-the-codec-duri.patch
-52eb5c7b57261bdf52635836cb8580948e1bf314c04afff12e55da53bb10e749173e8235bfa28d377771b8fc778dcdbe9be98fd78a09202eb799d78db1988ea1  0011-ASoC-qcom-apq8096-support-the-quaternary-MI2S-playba.patch
-113c29192ca66546cdb3c95c673d610e8ccf25373e68d754619c57ccea197ffc59e9f2d6acda9518252e2bd34ee27f98c515a8ec722d801062e5a6f4faaf1da5  0012-arm64-dts-msm8996-xiaomi-gemini-add-the-loudspeaker.patch
-2e33b774501c48a776b207e820596e2f77ce2c2194d9a46d27ec8ac7c64ad00523789e156379348025f1bf34cf2f3b99244c5d379b3c32c32d00d500b51ebcae  0013-power-supply-qcom-smbchg-keep-charging-on-a-DCP-when.patch
-c8ce140d711d16242b3f61282020d4f2b3327ae1ad712e6f0a8de8808ebd8b80694d011e2eb7ab3146d4f56f71a49743f110649fa5073399fcdd353aaee6eb18  0014-usb-tusb320-dwc3-prefer-device-mode-on-a-dual-role-p.patch
-1e19278dccb3aa59417f37beb1aeafaefad68faa022d05dd789f3c4c00d1eaf1154eb2ff5bdd11a3700ae943c29ae2e9614d6ff6d2528d5cffac03d7809acd36  0015-clk-qcom-cpu-8996-move-off-the-ACD-leg-while-the-PLL.patch
-1aadba667b0842c990102eb34ad71b360fba82729527a9735af8d3cb29300db578ca49cec516d0969309d2f98997a1f791dd09c3ba8af489693c9a2598612dd1  0016-ASoC-qdsp6-q6asm-dai-close-a-stopped-stream-in-prepa.patch
-bc0a63ce7254b8ee85d0c7ebf1265deccd3dc19d32e75757410f3ef9affa17a9314b7ab10a50ddef4b7cdae385bfd855c1734d301cd02250fadb91fc97066af8  0017-slimbus-qcom-ngd-ctrl-Implement-disable_stream-callb.patch
-78fcf5b31df3c09db24f1ce690ade1eeb5f8e5db20b6833f6f02dfc9f4aa07daf2276f9fde7c077142037216443337c4f1498c95a12e543872b4d498b51bec67  0018-ASoC-qcom-q6asm-Reset-PCM-positions-when-preparing-a.patch
-c25f9cc5f87086a493805006b7c417aa956d5309de48db127bc729adf92fd5d47f961a905d7d45a8c7d8bbf48b3c4314984978bd37dcff6cc59272c0ffae75a2  0019-slimbus-qcom-ngd-ctrl-fix-OF-node-refcount.patch
-d2924b0e888deb4a1f3894b28fc5bdd1c20a341e3e756bdbb79bd59f3ca6ff41f8a9a3c4c2b52fe31325b5c4c33c0b0fa44276208a8c57dcb82ef46163bf800d  0020-slimbus-qcom-ngd-ctrl-Fix-up-platform_driver-registr.patch
-6705b0794c61927bbbca19b14e980a2dbed13b4b69681f84005693e5b0027ef0b21a6c717f3c2712213e2ad36b0b55bac1d37bbd74d779a802365f7c13cca3e2  0021-slimbus-qcom-ngd-ctrl-Fix-probe-error-path-ordering.patch
-25d20075a74339f65730b8a27e0ebee176817bb64f5856705eada35faae9194719c79fdfd8d19342e915681dbdcdb56a2e0b7e41de0457329475c22b1048fbae  0022-slimbus-qcom-ngd-ctrl-Correct-PDR-and-SSR-cleanup-ow.patch
-e22e93c600d5c4f33cdafeb8498e97cc9cc4e9b94794401efb48c6ecf0f2210bd189024399c1cdeebe733ac2a9693939ec3186c6b3d42a3d9c09519c724521a7  0023-slimbus-qcom-ngd-ctrl-Register-callbacks-after-creat.patch
-5c9bacb7e00ff2109a421c464e29d070005198ab76379f0b17e0578e0ce08e4b27e39c39e2fa80a8b5c13f8ed33935f92d3c989bd3b03035cef309e22af553a3  0024-slimbus-qcom-ngd-ctrl-Initialize-controller-resource.patch
-a2d3d3593d7a29176b5a88189e682b688963d2906658395d6177bc6c832da489f224a575455a053b44bf0b4600d808c270c22a878444be3ed9571b809da59f36  0025-slimbus-qcom-ngd-ctrl-Balance-pm_runtime-enablement-.patch
-b01b067cae9746fa5e4c6ed19c323c40967effe826c18835ef71c9cd3fa7bb5c9ed345862f814202bbc625964b2163db04c0e36f7a84dae1096af751fc3bce42  0026-slimbus-qcom-ngd-ctrl-Avoid-ABBA-on-tx_lock-ctrl-loc.patch
-ab96bb5b46c01447ce4056d09d3e9e4a92d033140505ada384e22315785c07af78dfe56017ca33ec1127d12e1b676e4f6b376ded3cf416bc875ae1c101fba7e4  0027-slimbus-qcom-ngd-ctrl-Fix-potential-DMA-buffer-leaks.patch
-588cabe1a92a9c9dd34b73cfe5cf620f2b9d4d6909a08a06723f2ce36e2be0b9db0adc7739087100b40ba47a186a5f8f08a26f9ac8051796928a7b67ba450a54  0028-ASoC-codecs-wcd9335-disconnect-TX-ports-after-the-DSP.patch
-9620bd1b593c9cbf138ed60da1b19cfaff1e5d1b4faf9c012183c4a4386f6adc3fe3474daa98268dd266252d1cc56be1d957a79eac9020baa6c2bb3b3b0db7cd  0029-arm64-dts-qcom-msm8996-describe-the-crypto-BAM.patch
-53d3a65eea56ee7d51d48119a2d94afadaef98a0aae4c60dbdbcef761255b3de4a3dad813fd71c7732a67102926962a1267d89224896be8d0cd6f9bf14c287d9  0030-arm64-dts-qcom-msm8996-xiaomi-common-keep-modem-memor.patch
-70b1d30cd838f2863d372c934e53ad9623036a51bb9d0e43feb424ccab23400395ba8c0a3d67071ab43b67fe172978734b2491c064d52fe8d32493c1cb99ed3d  0031-PCI-qcom-add-devices-whose-link-comes-up-late.patch
-902b0bee306c881454145818c7906ca3a7fa6f94cb031a12a50dbf0dbe920a12ecc8ca623a3889967b49fb35c0486c0ff97cbba6ce87e740e7b4505ee02079ba  0032-firmware-psci-accept-firmware-that-is-always-in-OSI.patch
-93ed02903084feea4c3458ef70c06ae475c5fb712c47f8d477b8dfd91e336214a54968820f90b2ef4de5381ced3d0edb513adfec8f4f593ffa8fe7f7b938c676  0033-arm64-dts-qcom-msm8996-add-cluster-idle-states.patch
-a912fdf148601c12311172be38d406584c31892d7a865770d7c66905636ec108e908db562bfe31d36477aa5b9570e4cfd4ef2539ddb3fd629b261532fa23c803  0034-Input-synaptics-rmi4-follow-the-panel.patch
-b22f96ee404cbd566ac1d4e2374aa2e43e8bc94c962d1ecfa55178ae4eb80a43b328733bf037addb3aa800fb3d51ffd15c1c9c0eba4d11f0c6edece85e8fef46  0035-arm64-dts-qcom-msm8996-xiaomi-gemini-lgd-enable-touch.patch
-929d42e411412f6905e8ff7bebdd30d4c125419ad1170d1cc97e99d9a313589f9dfe9c50ac1f4324bf9daf7eaaeef044e9f62e7dd9b2fa31484be417a26896dc  0036-slimbus-qcom-ngd-ctrl-handle-a-failed-DMA-setup.patch
-da2c4e986b32a49e213c646e1a97f5a8ce45a1637fb3366f3c12dc4d1a0e9981c1de7c270246e20d110bcbbedc96f0c6b3cc2e896234cdfeab81025c39d80988  0037-drm-fb-helper-keep-a-blanked-display-off-on-lastclose.patch
-ab64d21a644406c63fb6961aae88573e46bf22aa94ed217c6049cec0b944f98ed07f3e390aecd227c3a7f97522d38a13cd27542d8c631fa33fd935376fcce5dd  0038-drm-msm-drop-the-bandwidth-vote-while-the-GPU-is-off.patch
-f69fefcc1ce0108a6bdb74f449ea8c02492d6b6d6a84cb2af4d59f66cb04425c6a42c533ffee3b339e6bec6e77be54726d9ee96b5bef64ce8f95af19f139a847  0039-arm64-dts-qcom-msm8996-add-GPU-memory-bandwidth.patch
-5eaee83712f157c2255197de46cae95e41cae8b30012b127e75f0674cf5d9fc83f7054d9f70894207211dea276a7f5c5b4ed2c5041d85b6fc6e9fc29d2461456  0040-regulator-qcom_spmi-do-not-wait-on-jiffies-for-the-SAW.patch
-02d73f4cdfe966f38baf7c6f0e5791fab68e6ec30b26b4cdf8db2dfe57e3abfc90af33ee66fce515d6c9f352a15a5d291d53e66a038239b76eee981360ebe973  0041-soc-qcom-add-CPR3-for-the-CPU-supply-of-MSM8996.patch
-77208c0ee7abda734b7448a04e60e6d0e130fbd20b80770572ca77aea04b570c93766ccea11534d79f945e5b4c0c1c49e2a5d32899ca119a568037bcbc1ae258  0042-clk-qcom-cpu-8996-keep-the-cluster-awake-while-the-rate-changes.patch
-d2933bdf8e5ebaf6e70bc65f410e968bfec59e118e460a805a24e9a20fb2b2968ac3173ac8422ff3bb776a9601565489209dce433b0cc6c975afcfc223b9dac9  0043-cpuidle-psci-do-not-save-the-CPU-for-a-state-that-keeps-it.patch
+e6fd1cdff0375b1f35ebf37804619176f9160dddaf0f971f43ce549532bdb8eceb0f6df58cd9f6ae63f63d887b53c550220d21af5fdc33416a26becf87c9cfb1  linux-7.4.tar.xz
+7c2fb7e4ab949232107554cdca58a20d1121a18d21cea5c625c5c9b1cba0d9d86c002e295b9c433f05407646e4d2849eb16bbffd15f39da0fab450b55394b015  config-postmarketos-qcom-msm8996.aarch64
+9e8007157a47128032dd177bf01bbf908e9c53b99abd8dfdb39ec44836d88157cab5363f3e0d7ac995e0b568f82a050dd4fb6307d013cffd25c370dad578a86a  0001-dt-bindings-media-camss-qcom-msm8996-camss-Add-CAMSS.patch
+1daab0a849d6c4ad82119330a7b07e80ac1dc0196e6c20292f737e4924d02c73b6708c40bf488596a2931f74cbd5a0bbaf85d835e3ec07f2f6682c59b9c4df03  0002-arm64-dts-qcom-msm8996-Add-CAMSS-power-domain-and-po.patch
+e1b27c6cb8c2bdd0ce629116ab836b2d487922adcab2a70f68b7b520a0cc259a111e39ee9719154f8161352c5617f97931cf6d17b830e4f7826509542c80b814  0003-media-qcom-camss-Add-8x96-power-domain-names.patch
+252a47681f676e614daf860c74c4f8a10ea754346c61d80ad197194d81691e2ff95cfc00ccfa25cd933184f3712b8c26aed282776c06000290f060875398d9fe  0004-drm-msm-dsi-improve-power-management.patch
+6188c920228a5053a78d3de704620f945d07fe501797064db1bd6dd16220f928a8174dc1a74da1874a969e3273ed6b56e3660780432cdc6fc5fb64f94e2bd8aa  0005-arm64-dts-qcom-msm8996-xiaomi-common-Fix-TUSB320l-in.patch
+011661bee858d7580fe4ff1f941edb03369ce47605df7044f6522cf819030b25163ca11efd6d566ffabaae925363180fc9fe5cde4f6cf8a2711269db17301aa6  0006-arm64-dts-qcom-msm8996-oneplus3t-Rebase-on-MSM8996-P.patch
+5bf8f89be2e885dca4ab66367dd718664c26f2b13097e270434955da9d99f0b11799154bd389c551aa8d5d4d5f4703fd0e3468d4bfe72ed4114291f6cc4b9476  0007-arm64-dts-qcom-msm8996pro-oneplus3t-Add-msm-id.patch
+f28b58fa86707ea95cc1390c3917be6ecfd2310ede51374f8720f35a9f66730c0a632a6e1880e77e61ee82fea3fe64bb31c7a1f21969aec801a48f82bc42e7c4  0008-arm64-dts-qcom-msm8996pro-xiaomi-scorpio-Remove-DSI-.patch
+3747721b3f5b87eab417294f9cebeb8a0b86035182c3235ffb94f7f6698e51a5f4a53711984dab0a1f21665cd7066dd71a3aed3baa885f48705e114fe41f91a9  0009-arm64-dts-qcom-msm8996-xiaomi-oneplus-common-Remove-.patch
+a1107ac8c9d940bb750b25ef87887197571a0cba831ebdfcf87143428c0c0f006d91a75da44b86f9c19921176050daaf4e89b122be0f17fde974170c9c7d0022  0010-arm64-dts-qcom-msm8996-sony-xperia-tone-Add-firmware.patch
+d07b6870af446d5efd021d823acf6ce00f0759c8f5a54a6cc605039b0bb308cb7f24ba21a7e2f10e479070250e395665c5dffdd705d40077edf9f5d957caaeee  0011-arm64-dts-qcom-msm8996-sony-xperia-tone-Remove-maxcp.patch
+7fb3e297aceaa3e363c46fd14299c6a96845c8c2622ca1ad1affe16707e01f3c842fb8ef1ec0c7e4a23a28cfb14eff1c864a26e0b8526d96c492d3d06ad29b2f  0012-drm-panel-Add-support-for-SONY-JDI-Synaptics-panel.patch
+748f82c499d7fa79e4354b34738495596de93d4a3a96efecf7d6a039e194d3a8596dca9facd7e71b335a7a9c49e05d00a0477fb877402a8b356b21aa7324cdde  0013-arm64-dts-qcom-msm8996-tone-Add-display-support.patch
+d231891e4e85a0fea6697f5e464a6eb6c3f56c5da82b9df0025fb5326477bfe208263e9d9a5f5840655608909d0e0b7dd45ddb75c02c5bbb77d2647e110c08ac  0014-arm64-dts-qcom-msm8996-sony-xperia-tone-kagura-add-j.patch
+702d754b1aa3a37ffac94423d01bd028541d414866a4a9d6592fb795caec69c962dab32b5e402b7635f720e28fd0373ae925a8f6d20b60cf8705d42f627fd6bd  0015-arm64-dts-qcom-msm8996-sony-xperia-tone-keyaki-add-j.patch
+7e425f8c44f8127769c015a6e57c36e1ce9dc20a75d131a20a830688f521b5ce1131d5341d4f49a23c573cdad2b6d6ae4d7208c832d7e687c12b93ef1561875b  0016-drm-panel-Add-Samsung-S6E3FA3-MIPI-DSI-panel-driver.patch
+e6a0d0114fe773ddd4f45f8c8d3ed52e45d467d4776182667a51e964322e14706891a7c87df4687428e354d144aa85f159caed67e9c7ca38945c486cbf9d2493  0017-drm-panel-Add-Samsung-S6E3FA5-MIPI-DSI-panel-driver.patch
+a0807a5dee4c99f4ef4e7786aa6fe4715073eb04f7066ab05a318ec2aa6c3440536dbc5ca3f324522029bd75753242c5d9e3c853c4c4c2316ef0d98f85cee609  0018-arm64-dts-qcom-msm8996-oneplus-common-Add-display-pa.patch
+05d818bf33014bf43370875ac33a85127c52bf2c9e7ca2561afa146c4076138d76be1ef2e850692bb95682c77a5921f9a3e0ec67ba9a6a97045dd5970ab60e91  0019-arm64-dts-qcom-msm8996-ZTE-Axon-7-support.patch
+8b57b73f66901923b3e5ccfd020254ac5476ab8df6647e423c5e2f994f35ff1c082f978e21e66ea38f9ef21e36841b46a84a5f5c1b74bc7398ec8fa91d88b47a  0020-arm-smmu-implement-qcom-no-smr-check.patch
+49501ed91a4ca7f1c02c033607f96f75d26c2d90827ba9982db8869e355ea126db5d0d60cf894822155eb04571b26005bc06997706d113f1533b49265ecec1ee  0021-iommu-arm-smmu-Implement-qcom-skip-init.patch
+1b3f522a33957c378f5b07075a88dc24e0e9f250fbd6ba132734486cea0f78374a1083dde2a5f7a4ebe891e095c70b0accec0fc35c63a079a5151ec1e09def0d  0022-arm64-dts-qcom-msm8996-xiaomi-scorpio-Enable-MDP-SMM.patch
+f8a61bb71c6da815baaf489a02e3301509e6d927b76cf9b08bb6ff2322563219e471e867e64dc6af1320fde7743d3e6bcefa96b1ce0d219a5bee66cef17e85e8  0023-HACK-arm64-dts-qcom-xiaomi-scorpio-Remove-power-doma.patch
+34b46c18a35ceaadc4aac9a97e53e3d272e8ff441953c2993e00cca6c5b4806d77237c10e158ffa76b3e92d7c8e3a48a9080a3d7c327f9ff0f7bb9762bdfa623  0024-drm-panel-Add-driver-for-LG.Philips-SW43101-DSI-vide.patch
+d907d971d58b318a532964aec38abf388e299a3d36b66e89650fbe745a2db845ade71d7f7880dea530274e6be3c7b1f35ed4e535b935b188ad3fa485ce7a852f  0025-arm64-dts-qcom-msm8996-xiaomi-scorpio-Enable-panel.patch
+a3bff4eb03ab18bbe8f6c18984d947ef187f160eab4cf879c9eabc02a12e36c3c2e345ef3a732e511f113b9c5d0ac5cca0c3ecca161c950f847d32d0a8dc5f27  0026-dt-bindings-power-supply-Add-DT-schema-for-Qualcomm-.patch
+43c46da9873e270662af07445d0eaf331a36ea3b941b03e54b0514ad3b56750a6b0592286b7074871e53d2fcddb843afe9619728124c9477d9a7c88c640a29d4  0027-arm64-dts-qcom-pmi8994-Add-SMBCHG.patch
+fb098d9e7ba76e0bf385d3cb2330363d045bf29f546247bc9dd4d4f3a7e42b7f2b2e663c5c7f3b12b3a0b49d30f85df00d8c636f3fc1aabf417b5c23983da774  0028-arm64-dts-qcom-pmi8996-Add-SMBCHG.patch
+f1bfe8074ebbdceb985c1a36a7182d16f0c25b8e3774b58e33ccd6effbaee7f29ac22002d121c8d0ec3051541dc0b2be535882df8e7ccaf19acb239ad9409759  0029-arm64-dts-qcom-msm8996-xiaomi-Add-battery-data.patch
+a7a40212f8ee6f75aacb8ed11d75b30f0560ca7aaa8ac95194bc7fb74a2ed5fb3d51a67957ffe89e9a8998294fe5de9751c6e8a35db878f98733034fa12589af  0030-arm64-dts-qcom-msm8996-xiaomi-Enable-SMBCHG.patch
+15b17df2b0165eb22213f68bc4608a6c3186dc8f2e351b8d26be5b77917d02f283def55db43369af1b6d90fc00af800d1ba87f17509f4cf98118a3c3d2bba0c8  0031-soc-qcom-Add-PMIC-secure-register-write-helpers.patch
+68c2a65065a0fd27f787362567e7ccc38afb796b18382356096446a23e6c51718c17fbe0bb556f9100a9cad7ce15db39c09fe5faf9be93fd38b3d6c6cefd3b13  0032-util_macros.h-Add-macro-to-find-closest-smaller-valu.patch
+d675dc7470ffb383a743a62c0631fbbb4e2709dc55686dcc527bbc6d872eb52a293ed09e6bdf24c45c77ea2618d3e6fd74bee955b254a0f918adc4d351a71d76  0033-power-supply-Add-driver-for-Qualcomm-SMBCHG.patch
+d00a65b0efabde5d62cc930fc2b18b16798f923f1ec2b0a876d8df021b968643002245d9ca6af619f2591169de1e6cdb1c68287280590f175c7d59ad92cefebe  0034-arm64-dts-qcom-msm8996-oneplus-common-Enable-SMBCHG.patch
+419ec38b4bec71bb869445563d3e626f9b834e308ff79d668b4ec1c3fcd5e2ba6346e748759ce6a1a0df518940b8c5c9d101e985ea913b78bcc76dc259f89a0a  0035-arm64-dts-qcom-msm8996-xiaomi-common-Add-VBUS-power-.patch
+39459357d6258632599cd1b2056b09e820b41b842ef9895b877135e072740f8bf373aab2906fb530ebda5fea2f318e1e9167f60731161be044d4592a6ab4750b  0036-arm64-dts-qcom-msm8996-oneplus-common-Add-VBUS-power.patch
+c65c4680a72c0f98d142a2ef5e08b9468e285409d7018aebbb4b08d6481be48e7308d56a6c9b8e3254965289ea6acca106f48e6887ac33c1bc9067e061d6ee55  0037-usb-dwc3-Add-support-for-VBUS-power-control.patch
+f68377de6d7fc1014e5cd4c29892d2a83a84a07c09c8b0d54a72053dc250c7bf70bc15d9522b6c13592ddde05171a0a6939206043eb6e7828d58984d9075ea32  0038-dt-bindings-power-supply-Add-DT-schema-for-qcom-fg.patch
+caa9cda27e704949c2272f7c5f2f531c9eeba6b4094cbff34344e5c38d17d70f557a56bac91b8a539cceadee7990472f655c44ba2dc352ed9b8dd37d3ec62f9a  0039-arm64-dts-qcom-pmi8994-Add-fuel-gauge.patch
+5d770b6d25979407773e95e07f96fe01144e5293013b3f7a9dcd92b3ed86a1ab7d54d96632d7a798fc0bac2769c3d23e2bc1262c2ce3255213d3d7c29e58c1dc  0040-arm64-dts-qcom-pmi8996-Add-fuel-gauge.patch
+134c8de20af8bb8aaef58cd8f5421bfecf902ab2c26b625ed059654e4caefe4b2a801b3779520c323b22067f35f250a29b40693edffc6b71c534047c78e9deee  0041-arm64-dts-qcom-msm8996-xiaomi-Enable-PMIC-fuel-gauge.patch
+94e719e5780034ffc60d93f05b28a2117d2079ff063927832f684ccec2000c5ba70bcda8a322649411e2450b5525bc23d1f50b6bf27bfbabe6f7bdfadff34574  0042-power-supply-Add-driver-for-Qualcomm-PMIC-fuel-gauge.patch
+ec49ad276e9456ddf5e6b426997614bd0012c9ecc750072ed0a2997f71844e9beefb527a46882ae05bcd63045c24aac5e047b5fec92665d7c7d5d1222d5593ca  0043-input-add-Qualcomm-SPMI-haptics-driver.patch
+cbdda1017a7c2e32714542bdd6e3a932b28f3e35c8cf662433629c42865b46b28093db38d57ad381e0a8409caf065b4c7ad59105cf2cc500095df4b2fcf3f428  0044-arm64-dts-qcom-pmi8994-Add-haptics.patch
+ecea2c7a76de48c3ba7c6aa37b161500225d69d5137fe18a5355bf12119d9fb558a12b79c2dfbacf8fa47eca7498ec2a6d1691664a06f665fdf5c7d84cce8787  0045-arm64-dts-qcom-msm8996-xiaomi-Enable-haptics.patch
+94becd2c4cac8887116e3bdb22dd3ef5e9deaa8b826c1168965f0342b763351830891cf2b2d379bfe6d48c21078e775728a4f3434149ca366672f05e892abdac  0046-arm64-dts-qcom-msm8996-Add-CPU-cooling-support.patch
+329dc26293bd27c934a8e84ad23b2191021f4d12529bc531cf5bbfa131f24fcf744246b1947b1704249de6f30286095005c6c9e3702942896c2a16de82680863  0047-arm64-dts-qcom-msm8996-xiaomi-common-Fix-dsi0-suppli.patch
+4a01079f972bd78dc6738fb4f6f34f6d9bc7c3677d9fd989d8cccf53bd7baa9c00012e413b30f745504bada4fc74a9207292152dfb335626f0530c7b88f725a9  0048-arm64-dts-qcom-msm8996-xiaomi-gemini-Add-second-boar.patch
+8cc03e1e5eb37bd75a6f9880e251c58ab49408f308ada0ae34c3ab24e17241beb3c84899c387854c6e903f4e0fc5ba85eaa7b929cf086cda699380d64a07d531  0049-arm64-dts-qcom-msm8996-xiaomi-scorpio-Enable-CAMSS.patch
+32bbb7f8fe1f4722a3bc73601c661c95589f8d765e8f6487137fefacc51615c7d126eb80bfb8d5ffa8c3a40a70c764d40808920dbb7a778b7589cfb524af87f0  0050-media-i2c-Add-a-driver-for-Sony-IMX318.patch
+40903ec7e6bdbb8bce5be0b81cfde3e8ef87352cb59a453cb05f44993fe5a3a4d92125fa61233ea2334ee6ba1315eac1834020631ba818e8babade7e8663a0ba  0051-dt-bindings-extcon-usbc-fusb301-Add-bindings-for-FUS.patch
+1cf8138321e45cdf23625386240a1551177c5fd9007103ac2dcdfaed1be9ae854d9ea699eda381a817ffd994e6739ca066fc2c82c20d97d455796e8734664624  0052-extcon-Add-onsemi-FUSB301-driver.patch
+862cc63554eae55d118ba5c632ec74d73b4e6d2927f000de60a0f05e9a89d42d119232401ed57466ba2744d6ef74dc82fb44666faa0b1d7537116582e78111b4  0053-arm64-dts-qcom-msm8996-oneplus3-Add-FUSB301.patch
+7222d679995969532b629477e3e6e2d05d63e701c201f75ca1e8e35c7bd02649db0d5788fa8cb804ea7a2264f32e1f3f22437b39fef4308abdd87e23eb287aab  0054-remoteproc-qcom-Report-last-event-on-SSR-notifier-re.patch
+19d4038845265024eb00dfe540d7bd92043fcb1f1581e1df543a67357fbe924d308fc2566e1b33bdb5f4e88878145b30014c031bb799553182856921c7064791  0055-ASoC-dt-bindings-wcd9335-Add-AIF4_CAP.patch
+04e6d821a05ea900003011cc71a1e61acf09d3c80fd3761c620291764b121de40899d719c80e850f55838fa4644f84b88fb4e221705c162ddae82a6ad2725141  0056-ASoC-wcd9335-Add-AIF4_CAP.patch
+1ec630e2d30b34005abe34caa1648ef0e65e84200715eb8eadf6bbd4b6cace8a7c827b8f7acba2bd7ef426cf952e0b0f03622b637254af2dcdb136468be92f1d  0057-arm64-dts-qcom-msm8996-xiaomi-Commonize-and-expand-s.patch
+342fb11cc59a511f836b3dfb2e736c0616fd7e48a7d78f4ce5ef5fd60c5b8999d98a9203694856917c1f403ff9ead4a994485f75ef0b750e714c1a4966c6fb2c  0058-arm64-dts-qcom-msm8996pro-xiaomi-scorpio-Add-rear-ca.patch
+80b945607dbba9725763a601cea6b7f99e7173910895d8c2636403656dcee918df98d2c3b8d3e732232c51ea19086e3a1b96b7650aefcf33e6d1f91bd34272a0  0059-arm64-dts-qcom-msm8996-oneplus3-disable-usb3-clock-t.patch
+e348dd340c29cf385f2ef235653a996c9814ed6a46792328ccf90cbda459287b12709231474384ca4c193b8d45dfedda557e153fd99e55d724d6429ae1c4e363  0060-arm64-dts-qcom-msm8996pro-oneplus3t-use-per-panel-dt.patch
+8f50e3ee1b5395b983a975dfc58b034f4240239d7ffa28a22262ac43e5803569b5b7016240326f8a6b21b963553337fc66bc969103202289ff98e9fb33cddbe8  0061-dt-bindings-arm-qcom-Add-Xiaomi-Mi-5s.patch
+d4917d4cb690730c36b96d6931a2ae0942a030a414f37525652a02a6ff2aed69077e034ed208976a2f09a7c6da4049468e555cb9dca3cefc782944fffb1be32d  0062-arm64-dts-qcom-msm8996pro-xiaomi-capricorn-Add-suppo.patch
+479eec002b479d5777ebf9e5fa75744f59055e03405194063e37516cb32d302259a81a1577622fb47d34dda58b47ba2dbda783b8bb59265a7c8e3718d19e7fc2  0063-iio-Add-Qualcomm-Sensor-Manager-driver.patch
+e9469fbae35028daeccffb0384b8213c4ba5c1ade58d5639b73f81be3fc8370a9d261671f76d52e8ca379e4f22eac161ca677fbdffcec246ba35a6fd63e4a9c9  0064-soc-qcom-Add-in-kernel-sensors-registry-implementati.patch
+33e468f6e8cd7ce9115b8e4ae3cb24526c61d0cd11dc208ab3972b18bc5031d61e41d9bb058468f8318470c231d0ae76a387e58fa0d16a55ae049d98cce8d36d  0065-remoteproc-qcom-Enable-in-kernel-sns-reg.patch
+e375f6b68f8fbe051c6c7dc14011c04c0b53a7b1f23da2fd4ab3382385d85fbc4ce5651c3c37e42af8915a0b470270fe32ee206ca0edc550e1b1f6a977830184  0066-power-supply-qcom_fg-initialise-SRAM-state-befo.patch
+d08268f1ef191c81e2741df4dddb2ed906f42eafbd0236400c816e12d255747df212a109ed92b60dbe89b19b4de60d6f24ea2528b8da9dc0eb5950868ec26224  0067-backlight-qcom-wled-do-not-enable-the-OVP-IRQ-t.patch
+b4d189067b6569a82d05d67dd08b876a63037c02f5ec5d99dd562c0913acefb448c88198439330760c9cb2403d63fefb2d03b513b863dfe82bb90cd9f35935a7  0068-arm64-dts-msm8996-add-the-APSS-watchdog.patch
+54a48e7fc1dcec53d8ef9ef98852f67b0d69e8baafd74f8c69acc830e63feafc3bbde44ebba7171c74a3e4fbb84ad7cf50a639f7da749e95cf1f7b3a058ca896  0069-arm64-dts-msm8996-mark-the-CPU-power-collapse-s.patch
+98039d59b49062129e7af3b13b77c563b862d06f82564c48e7e73fdd04b87db76add64cbb0e3a0ac3ddfc2fa9ab2f45ba7bd03f2952aa45b8c966aab6b341065  0070-arm64-dts-msm8996-xiaomi-gemini-enable-the-USB-.patch
+d1056aef11ed3e5271869e1b719331cc0fc23feb7e215e7b10ae26b8c398a988ff241437413e26d13c4ee588dcafb761c5b91829c8f099ae0a813c0ac00231b3  0071-arm64-dts-msm8996-xiaomi-gemini-describe-the-tw.patch
+4180d95af5dc639fdb2cd66d72170701f080d7c334ebb895dd41e9017bed23cca4e9053af5b0f351137f5f247982baee24998984027cb90a76b35daa8d3b9627  0072-drm-panel-add-LG-Display-TD4322-command-mode-pa.patch
+7cab3c7022315ec819f54183ed6ad6a768e339e9e87ec97f3c87ae7f612b5a57a0d003ee3d3c22d71d95d00c5410ad41d0dd818c7b033462b9c8fc70114f080a  0073-arm64-dts-qcom-add-msm8996-xiaomi-gemini-lgd-fo.patch
+9a0adeff5be996d18e6684c0004b0a5c3626dce4e66a10958c8214e26a1329d1bf03358e968fb9e2f133250a20f47bc7ea43c6ecec17b79f0bf15dcf7611dbb8  0074-power-supply-qcom-smbchg-add-charge_behaviour-i.patch
+92fdde1b6ff7200536f6980dabea33642d17b4a8e8d202d744b1b95534a81a2a5dfc24a9f8b9141c04996f71fcd96ccc8aee4bdb24d647fb2c4ff61903bfdcb9  0075-arm64-dts-msm8996-xiaomi-common-clock-the-codec.patch
+c11d3b8a1c0582e3e30144b14d9c87218ca610d82f350fd492a8b89ba63c974318f70019fff8e6cd94d7e6a7542a08927e217652880479fea08b0f2e18886535  0076-ASoC-qcom-apq8096-support-the-quaternary-MI2S-p.patch
+6d5266ef6faeecef762f3c12d6f65188195a51433f4327f0b8dabf6d487d65c4db1d10655f1d1b97229157c9f2e74a2c5a88380a24b4734a3f5e642d8dd69983  0077-arm64-dts-msm8996-xiaomi-gemini-add-the-loudspe.patch
+ecd972af93a088a639ab0c205ff95e2cb015cb0b6386cf50e8e7e6f1f3e40e8eb4dd2bb8e100cf330a1e3c1ca202374e5f96f40df1b4c6e3a80ce2322c404540  0078-power-supply-qcom-smbchg-keep-charging-on-a-DCP.patch
+9083b5aa3beaab84c23f21ce0c6683981736788d3c71dc26b58253c338a90bc68b35f07323883e9332de0fc142108a9b78b5cdd3a2edbe7def1cbe01815fb340  0079-usb-tusb320-dwc3-prefer-device-mode-on-a-dual-r.patch
+375d240583826bd7f52ff4a5a1bb65e173d199a85ac4e5eebfd7d9afddaba2862e06f4ed77d73f3206875420bf72fb84d66b54ce9d81cf17c4056c6782783bb2  0080-clk-qcom-cpu-8996-move-off-the-ACD-leg-while-th.patch
+257de6a92515795b99475ace07f3c53266d7e1a39a97a346b3237f5417f9b52954d347b076d41318099b60e7b7de2c3bf963e132b6c73cfd00b0270a695b0fe1  0081-ASoC-codecs-wcd9335-disconnect-TX-ports-after-t.patch
+0f27ec615d68a8664ee3d6cbe00ada45a886b8f94ca7640d35b79ba5dc60b50b4c1d2aeda22070f823b41d8a2c5024e73bb4df778d11fdcce23ce942ca37b853  0082-arm64-dts-qcom-msm8996-describe-the-crypto-BAM.patch
+8b765ac825bbc77151845172d3c9771fd6bddb55f2b25468a2da561948fed4029068579d2c596a1d579a70ec2ba17aee106ffe3e4e67d89710baf0908aaaf450  0083-arm64-dts-qcom-msm8996-xiaomi-common-keep-modem.patch
+9b3df41fa8eb4ac7414caefc5b3d9204dfabc258abc8d65f28c5f3f000232232d49bda19c7dd689a0cad17b606a1153958bd52cd8df28060ceb00c9390d14f95  0084-firmware-psci-accept-firmware-that-is-always-in.patch
+4a738e14252f2006e7baeb4df3e72682529790fc852f61e46dd6a148dfbfafc93ba899923dc9b8d8f177639144942c20694382cabe7e3981fe6b6cd3d2e1737b  0085-arm64-dts-qcom-msm8996-add-cluster-idle-states.patch
+d15be732b02d76dbb3d96b0e32db252946412b20012d91dae02cabd5901e370600cc4e07435b9a70ddb4d065ac7aecb9c37cd3c87f2f593cf0f62d4b3ef21ae2  0086-Input-synaptics-rmi4-follow-the-panel.patch
+f7034160d4fce5d3c77b22b02435d9a098330a16b19b02a3183a38c1256072e6674f36df31899e9f1db2a30ef0eff95529f484a1bd9be4597d8a6294de3f0a9c  0087-arm64-dts-qcom-msm8996-xiaomi-gemini-lgd-enable.patch
+1bfe57172e01117c8eb3048d23ddf08e8b9c592fbb193b97d5817825438ffbb204396eebb1c38ff4f560d34c1ee6f97622907c94804baab18a0e737a9d1d19e6  0088-slimbus-qcom-ngd-ctrl-handle-a-failed-DMA-setup.patch
+b27fbddd9ca397b2945dc81954156ed710f482205aa4d6902440a81f0830846672cc67efe4c5c99e75693936d587e2b9b2802bdc9965bf658c604fd0b2226ec5  0089-drm-fb-helper-keep-a-blanked-display-off-on-las.patch
+40a9ecec1a47f302d5b0253f9101aedb4029963446f44fa551439397547afe075bf452d77cf1c13ad8a0c2d258df799503176bc84d19006a851def5387cd8282  0090-drm-msm-drop-the-bandwidth-vote-while-the-GPU-i.patch
+ce695967c310d4cf85cd9f73553b8c894da5a8b0dcc1a48a72739fcbf4f54891c65d066b3fb07bcd12c7d133e897992ee77c0076b82f8e6c686c8acf03a6d169  0091-arm64-dts-qcom-msm8996-add-GPU-memory-bandwidth.patch
+5340fc2f12dcce5fcb2f20bde593ce5d895b2e3fef0bf02661005de180393c25b703e5307782128373f495d5e1f331d211d59dd634ef5da6bdec6a3db36f8fb4  0092-soc-qcom-add-CPR3-for-the-CPU-supply-of-MSM8996.patch
+e154abe67cd70f25caba7ac4450c23630d679317b6153522d56a4a531a70939d93835ac14195759e68ec8ad7c3b5291fe828bcbbb32710d554992220bc871bff  0093-clk-qcom-cpu-8996-keep-the-cluster-awake-while-.patch
+7509ad2a69b809462e4545075fe4597630a8adfc8dcbbdca4db972fdf7588c2294600347458f079091ef47dcf6f63391e6b48c5a54a04ffc6667d7898760f034  0094-cpuidle-psci-do-not-save-the-CPU-for-a-state-th.patch
+ae3f4b739e043727ff1793b6d8572b525d61641e353956d740a6f55c204e2f115dd3236eb308785367b29ca857f3592f5ca4e3b33e6d65b4a7905c14f604232b  0095-PCI-qcom-add-devices-whose-link-comes-up-late.patch
+e9df05aa3c34f2b4160d2e5b6532399cfc25e8da3a36923c736dd148a56febbeec01eb1494c396804577564a974ed91d829b0e722b1de2efdd9933bebaaf8c93  0096-regulator-qcom_spmi-do-not-wait-on-jiffies-for-.patch
+0f0a5a48e6a77060ff5805f1fe62b72676536baba043851e85ca0c4556c03f7fc3106ad043c379be4245340ddba20d40d1cd0fd3eff6a9cc231e04dbfa5bac92  0097-ASoC-qdsp6-q6asm-dai-close-a-stopped-stream-in-.patch
+fc59c3117863540906457466420a0116b9d64dcd505d500ef9dbb921c0c94f1d9d71570509e17980118b644deef5dc97e8690fdc4a6e7618cc3195dc6d9770b0  0098-dt-bindings-input-add-the-header-for-Qualcomm-SPMI-h.patch
+7733d9d855db97feb1c982de5b9b706133cf8fb88a55c33ae04c9b1dc217faaf2e4e4705723f7b59b5421ee10afeea16acaa96fddd6a5a8d6d4254b6be6c14ab  0099-PCI-qcom-late-link-7.4-has-no-link-up-interrupt-to-r.patch
+ef3544d352e55a7959f1328656e0c2986104790ef50c2b63df0bd331b8b69365d0a83a01ff5c0dec0b36f2dddda115b1a12ebb6e3bfd0fb78eeab939ce20193a  0100-arm64-dts-qcom-msm8996-xiaomi-gemini-leave-the-crypt.patch
+f689c723b8a5894e4addf7415a35ed886275cad92619006b0614e1b9f55d57b8fda9b8ef31c69bd28306ab5854079e71a88b25ec6e57908060136e6bb9a92de3  0101-arm64-dts-qcom-msm8996-follow-the-renamed-TE-pin-sta.patch
 "

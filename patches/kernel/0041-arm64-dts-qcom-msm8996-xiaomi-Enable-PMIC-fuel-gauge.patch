@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Yassine Oudjana <y.oudjana@protonmail.com>
+Date: Mon, 27 Sep 2021 10:39:14 +0400
+Subject: [PATCH] arm64: dts: qcom: msm8996-xiaomi-*: Enable PMIC fuel gauge
+
+Enable the PMIC fuel gauge for all Xiaomi MSM8996 devices.
+
+Signed-off-by: Yassine Oudjana <y.oudjana@protonmail.com>
+(cherry picked from commit 56c991a69a5c43a573be2bc8234cbe74a9dc3369)
+---
+ arch/arm64/boot/dts/qcom/msm8996-xiaomi-common.dtsi | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/msm8996-xiaomi-common.dtsi b/arch/arm64/boot/dts/qcom/msm8996-xiaomi-common.dtsi
+index eda64dcf5..ae4036d18 100644
+--- a/arch/arm64/boot/dts/qcom/msm8996-xiaomi-common.dtsi
++++ b/arch/arm64/boot/dts/qcom/msm8996-xiaomi-common.dtsi
+@@ -340,6 +340,12 @@ led@3 {
+ 	};
+ };
+ 
++&pmi8994_fg {
++	status = "okay";
++
++	monitored-battery = <&battery>;
++};
++
+ &pmi8994_smbchg {
+ 	status = "okay";
+ 

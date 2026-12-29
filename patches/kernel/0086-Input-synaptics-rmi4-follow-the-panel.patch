@@ -1,0 +1,211 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tommaso Sacchetti <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 10:35:00 +0100
+Subject: [PATCH] Input: synaptics-rmi4 - follow the panel
+
+The touch controller can be part of the display IC, as in the TD4322. It does
+not answer on I2C while the panel is off, and its level interrupt then fires
+all the time.
+
+If the device tree node has a "panel" property, register as a panel follower:
+look for the sensor when the panel is on for the first time, and suspend it
+while the panel is off. Without the property nothing changes.
+
+The supplies stay on while the panel is off, because they may also feed the
+display side of the chip.
+
+Tested on a Xiaomi Mi 5 with the LG Display panel: positions and two fingers
+are right, and there are no interrupts while the panel is off.
+---
+ drivers/input/rmi4/Kconfig   |   1 +
+ drivers/input/rmi4/rmi_i2c.c | 116 +++++++++++++++++++++++++++++++++++
+ 2 files changed, 117 insertions(+)
+
+diff --git a/drivers/input/rmi4/Kconfig b/drivers/input/rmi4/Kconfig
+index 5db58fc9e..15f7534d6 100644
+--- a/drivers/input/rmi4/Kconfig
++++ b/drivers/input/rmi4/Kconfig
+@@ -16,6 +16,7 @@ if RMI4_CORE
+ config RMI4_I2C
+ 	tristate "RMI4 I2C Support"
+ 	depends on I2C
++	depends on DRM || !DRM
+ 	help
+ 	  Say Y here if you want to support RMI4 devices connected to an I2C
+ 	  bus.
+diff --git a/drivers/input/rmi4/rmi_i2c.c b/drivers/input/rmi4/rmi_i2c.c
+index b0b36ddb2..a8d4ed8c9 100644
+--- a/drivers/input/rmi4/rmi_i2c.c
++++ b/drivers/input/rmi4/rmi_i2c.c
+@@ -4,6 +4,7 @@
+  * Copyright (c) 2011 Unixphere
+  */
+ 
++#include <drm/drm_panel.h>
+ #include <linux/i2c.h>
+ #include <linux/rmi.h>
+ #include <linux/of.h>
+@@ -40,6 +41,11 @@ struct rmi_i2c_xport {
+ 
+ 	struct regulator_bulk_data supplies[2];
+ 	u32 startup_delay;
++
++	struct drm_panel_follower panel_follower;
++	struct work_struct panel_work;
++	bool registered;
++	bool active;
+ };
+ 
+ #define RMI_PAGE_SELECT_REGISTER 0xff
+@@ -198,6 +204,101 @@ static void rmi_i2c_unregister_transport(void *data)
+ 	rmi_unregister_transport_device(&rmi_i2c->xport);
+ }
+ 
++/*
++ * The touch controller can be part of the display IC. It then only answers
++ * while the panel is on, and its interrupt line is not usable otherwise.
++ * Look for the sensor when the panel is on for the first time, and suspend it
++ * whenever the panel goes off.
++ */
++static void rmi_i2c_panel_work(struct work_struct *work)
++{
++	struct rmi_i2c_xport *rmi_i2c =
++		container_of(work, struct rmi_i2c_xport, panel_work);
++	struct device *dev = &rmi_i2c->client->dev;
++	int error;
++
++	msleep(rmi_i2c->startup_delay);
++
++	/* The page is reset together with the panel */
++	mutex_lock(&rmi_i2c->page_mutex);
++	error = rmi_set_page(rmi_i2c, 0);
++	mutex_unlock(&rmi_i2c->page_mutex);
++	if (error) {
++		dev_err(dev, "Failed to set page select to 0\n");
++		return;
++	}
++
++	if (!rmi_i2c->registered) {
++		error = rmi_register_transport_device(&rmi_i2c->xport);
++		if (error) {
++			dev_err(dev, "failed to register sensor: %d\n", error);
++			return;
++		}
++		rmi_i2c->registered = true;
++	} else {
++		error = rmi_driver_resume(rmi_i2c->xport.rmi_dev, false);
++		if (error)
++			dev_warn(dev, "Failed to resume device: %d\n", error);
++	}
++
++	rmi_i2c->active = true;
++}
++
++static int rmi_i2c_panel_enabled(struct drm_panel_follower *follower)
++{
++	struct rmi_i2c_xport *rmi_i2c =
++		container_of(follower, struct rmi_i2c_xport, panel_follower);
++
++	/* Finding the sensor takes a while, do not hold up the display */
++	schedule_work(&rmi_i2c->panel_work);
++
++	return 0;
++}
++
++static int rmi_i2c_panel_disabling(struct drm_panel_follower *follower)
++{
++	struct rmi_i2c_xport *rmi_i2c =
++		container_of(follower, struct rmi_i2c_xport, panel_follower);
++
++	cancel_work_sync(&rmi_i2c->panel_work);
++	if (!rmi_i2c->active)
++		return 0;
++
++	rmi_i2c->active = false;
++
++	return rmi_driver_suspend(rmi_i2c->xport.rmi_dev, false);
++}
++
++static const struct drm_panel_follower_funcs rmi_i2c_panel_follower_funcs = {
++	.panel_enabled = rmi_i2c_panel_enabled,
++	.panel_disabling = rmi_i2c_panel_disabling,
++};
++
++static void rmi_i2c_remove_follower(void *data)
++{
++	struct rmi_i2c_xport *rmi_i2c = data;
++
++	drm_panel_remove_follower(&rmi_i2c->panel_follower);
++	cancel_work_sync(&rmi_i2c->panel_work);
++	if (rmi_i2c->registered)
++		rmi_unregister_transport_device(&rmi_i2c->xport);
++}
++
++static int rmi_i2c_follow_panel(struct rmi_i2c_xport *rmi_i2c)
++{
++	struct device *dev = &rmi_i2c->client->dev;
++	int error;
++
++	INIT_WORK(&rmi_i2c->panel_work, rmi_i2c_panel_work);
++	rmi_i2c->panel_follower.funcs = &rmi_i2c_panel_follower_funcs;
++
++	error = drm_panel_add_follower(dev, &rmi_i2c->panel_follower);
++	if (error)
++		return dev_err_probe(dev, error, "Failed to follow the panel\n");
++
++	return devm_add_action_or_reset(dev, rmi_i2c_remove_follower, rmi_i2c);
++}
++
+ static int rmi_i2c_probe(struct i2c_client *client)
+ {
+ 	struct rmi_device_platform_data *pdata;
+@@ -259,6 +360,9 @@ static int rmi_i2c_probe(struct i2c_client *client)
+ 
+ 	i2c_set_clientdata(client, rmi_i2c);
+ 
++	if (drm_is_panel_follower(&client->dev))
++		return rmi_i2c_follow_panel(rmi_i2c);
++
+ 	/*
+ 	 * Setting the page to zero will (a) make sure the PSR is in a
+ 	 * known state, and (b) make sure we can talk to the device.
+@@ -292,6 +396,9 @@ static int rmi_i2c_suspend(struct device *dev)
+ 	struct rmi_i2c_xport *rmi_i2c = i2c_get_clientdata(client);
+ 	int ret;
+ 
++	if (drm_is_panel_follower(dev))
++		return 0;
++
+ 	ret = rmi_driver_suspend(rmi_i2c->xport.rmi_dev, true);
+ 	if (ret)
+ 		dev_warn(dev, "Failed to resume device: %d\n", ret);
+@@ -308,6 +415,9 @@ static int rmi_i2c_resume(struct device *dev)
+ 	struct rmi_i2c_xport *rmi_i2c = i2c_get_clientdata(client);
+ 	int ret;
+ 
++	if (drm_is_panel_follower(dev))
++		return 0;
++
+ 	ret = regulator_bulk_enable(ARRAY_SIZE(rmi_i2c->supplies),
+ 				    rmi_i2c->supplies);
+ 	if (ret)
+@@ -328,6 +438,9 @@ static int rmi_i2c_runtime_suspend(struct device *dev)
+ 	struct rmi_i2c_xport *rmi_i2c = i2c_get_clientdata(client);
+ 	int ret;
+ 
++	if (drm_is_panel_follower(dev))
++		return 0;
++
+ 	ret = rmi_driver_suspend(rmi_i2c->xport.rmi_dev, false);
+ 	if (ret)
+ 		dev_warn(dev, "Failed to resume device: %d\n", ret);
+@@ -344,6 +457,9 @@ static int rmi_i2c_runtime_resume(struct device *dev)
+ 	struct rmi_i2c_xport *rmi_i2c = i2c_get_clientdata(client);
+ 	int ret;
+ 
++	if (drm_is_panel_follower(dev))
++		return 0;
++
+ 	ret = regulator_bulk_enable(ARRAY_SIZE(rmi_i2c->supplies),
+ 				    rmi_i2c->supplies);
+ 	if (ret)

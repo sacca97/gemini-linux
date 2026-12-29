@@ -1,0 +1,120 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tommaso Sacchetti <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 00:10:00 +0100
+Subject: [PATCH] ASoC: codecs: wcd9335: disconnect TX ports after the DSP stops
+
+The stop trigger removes the SLIMbus channel of a capture stream and
+disconnects its port. But the DSP reads from the port until its AFE port is
+stopped, which happens in the shutdown or the next prepare of the CPU DAI,
+after the trigger. A port that is disconnected before that can get stuck,
+and the next stream is then silent for its whole length.
+
+The codec reports this: its "port closed" interrupt only arrives some
+milliseconds after the stop trigger has returned, however long the trigger
+waits for it. The vendor driver never disconnects a port that closed.
+
+Leave the port connected in the stop trigger and disconnect it in prepare,
+which runs after the prepare of the CPU DAI. By then the DSP has stopped
+using the old stream.
+
+Also allocate the stream runtime only once. It was allocated again for every
+hw_params and never freed.
+
+Seen on a Xiaomi Mi 5, where about one recording in three was silent.
+---
+ sound/soc/codecs/wcd9335.c | 42 +++++++++++++++++++++++++++++++++++---
+ 1 file changed, 39 insertions(+), 3 deletions(-)
+
+diff --git a/sound/soc/codecs/wcd9335.c b/sound/soc/codecs/wcd9335.c
+index cf83b47b4..639088f3d 100644
+--- a/sound/soc/codecs/wcd9335.c
++++ b/sound/soc/codecs/wcd9335.c
+@@ -294,6 +294,7 @@ struct wcd_slim_codec_dai_data {
+ 	struct list_head slim_ch_list;
+ 	struct slim_stream_config sconfig;
+ 	struct slim_stream_runtime *sruntime;
++	bool tx_connected;
+ };
+ 
+ struct wcd9335_codec {
+@@ -1802,7 +1803,15 @@ static int wcd9335_slim_set_hw_params(struct wcd9335_codec *wcd,
+ 		}
+ 	}
+ 
+-	dai_data->sruntime = slim_stream_allocate(wcd->slim, "WCD9335-SLIM");
++	if (!dai_data->sruntime) {
++		dai_data->sruntime = slim_stream_allocate(wcd->slim,
++							  "WCD9335-SLIM");
++		if (IS_ERR(dai_data->sruntime)) {
++			ret = PTR_ERR(dai_data->sruntime);
++			dai_data->sruntime = NULL;
++			goto err;
++		}
++	}
+ 
+ 	return 0;
+ 
+@@ -1977,12 +1986,34 @@ static int wcd9335_hw_params(struct snd_pcm_substream *substream,
+ 	return 0;
+ }
+ 
++/*
++ * The DSP reads from a TX port until its own side is stopped, which is after
++ * the trigger and the shutdown of this DAI. A port that is disconnected before
++ * that can get stuck, and the next stream is then silent. So the stop trigger
++ * leaves it connected, and it is disconnected here before its next use.
++ */
++static int wcd9335_prepare(struct snd_pcm_substream *substream,
++			   struct snd_soc_dai *dai)
++{
++	struct wcd9335_codec *wcd = snd_soc_component_get_drvdata(dai->component);
++	struct wcd_slim_codec_dai_data *dai_data = &wcd->dai[dai->id];
++
++	if (substream->stream == SNDRV_PCM_STREAM_CAPTURE &&
++	    dai_data->tx_connected) {
++		slim_stream_unprepare(dai_data->sruntime);
++		dai_data->tx_connected = false;
++	}
++
++	return 0;
++}
++
+ static int wcd9335_trigger(struct snd_pcm_substream *substream, int cmd,
+ 			   struct snd_soc_dai *dai)
+ {
+ 	struct wcd_slim_codec_dai_data *dai_data;
+ 	struct wcd9335_codec *wcd;
+ 	struct slim_stream_config *cfg;
++	bool tx = substream->stream == SNDRV_PCM_STREAM_CAPTURE;
+ 
+ 	wcd = snd_soc_component_get_drvdata(dai->component);
+ 
+@@ -1993,14 +2024,18 @@ static int wcd9335_trigger(struct snd_pcm_substream *substream, int cmd,
+ 	case SNDRV_PCM_TRIGGER_RESUME:
+ 	case SNDRV_PCM_TRIGGER_PAUSE_RELEASE:
+ 		cfg = &dai_data->sconfig;
+-		slim_stream_prepare(dai_data->sruntime, cfg);
++		/* still connected when a paused capture resumes */
++		if (!dai_data->tx_connected)
++			slim_stream_prepare(dai_data->sruntime, cfg);
++		dai_data->tx_connected = tx;
+ 		slim_stream_enable(dai_data->sruntime);
+ 		break;
+ 	case SNDRV_PCM_TRIGGER_STOP:
+ 	case SNDRV_PCM_TRIGGER_SUSPEND:
+ 	case SNDRV_PCM_TRIGGER_PAUSE_PUSH:
+ 		slim_stream_disable(dai_data->sruntime);
+-		slim_stream_unprepare(dai_data->sruntime);
++		if (!tx)
++			slim_stream_unprepare(dai_data->sruntime);
+ 		break;
+ 	default:
+ 		break;
+@@ -2091,6 +2126,7 @@ static int wcd9335_get_channel_map(const struct snd_soc_dai *dai,
+ 
+ static const struct snd_soc_dai_ops wcd9335_dai_ops = {
+ 	.hw_params = wcd9335_hw_params,
++	.prepare = wcd9335_prepare,
+ 	.trigger = wcd9335_trigger,
+ 	.set_channel_map = wcd9335_set_channel_map,
+ 	.get_channel_map = wcd9335_get_channel_map,

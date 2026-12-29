@@ -2,8 +2,8 @@
 
 A headless Linux server on a Xiaomi Mi 5 (MSM8996 / Snapdragon 820), built on
 [postmarketOS](https://postmarketos.org) v26.06 (now renamed Nura) with a lightly
-patched `6.19.5` kernel. Boots to SSH over USB and Wi-Fi, idles in deep CPU sleep,
-and can run from the cable alone with the battery bypassed.
+patched `7.4` kernel. Boots to SSH over USB and Wi-Fi and can run from the cable alone
+with the battery bypassed.
 
 > **Status:** running on a real phone, soak testing not done. It works on one unit
 > (LG Display panel). Flashing is destructive and can brick the device: read
@@ -14,23 +14,23 @@ and can run from the cable alone with the battery bypassed.
 | | |
 |---|---|
 | SSH | USB gadget network (172.16.42.1) and Wi-Fi (QCA6174) |
-| Power | PSCI deep idle, cpufreq, big cluster capped at 1.55 GHz to limit heat |
+| Power | cpufreq, big cluster capped at 1.55 GHz to limit heat |
 | Sensors | 15 thermal zones, fuel gauge, hardware watchdog |
 | Battery | `battery-mode auto \| bypass \| limit LOW HIGH` (kernel `charge_behaviour`) |
 | Safety | `thermal-guard` powers off at 55 °C battery / 95 °C CPU |
 | Screen | Power button blanks/wakes the console; auto blank after 60 s |
 
-Known problems: the Wi-Fi chip fails to enumerate on PCIe on about 1 boot in 8
-(`wifi-guard` reboots around it); GPU rendering, USB host mode and wall-charger
-(3 A) charging are untested; the Mi 5 variant with the JDI panel needs a one-line
+Known problems: CPU deep sleep can freeze the phone and is off by default; the Wi-Fi chip
+fails to enumerate on PCIe on about 1 boot in 8 (`wifi-guard` reboots around it); USB host
+mode and wall-charger (3 A) charging are untested; the Mi 5 variant with the JDI panel needs a one-line
 change (see [`docs/kernel.md`](docs/kernel.md)).
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
-| `patches/kernel/` | 9 kernel patches on top of `v6.19.5-msm8996` |
-| `pmaports/` | Kernel and device package definitions (`-r100`) |
+| `patches/kernel/` | Kernel patches on top of Linux 7.4 |
+| `pmaports/` | Kernel and device package definitions |
 | `rootfs-overlay/` | Services and settings applied to the image |
 | `scripts/` | Build, boot-test, and update tooling |
 | `tests/` | On-device smoke test, charging test plan |

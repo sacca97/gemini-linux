@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tommaso Sacchetti <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 16:30:00 +0100
+Subject: [PATCH] drm/msm: drop the bandwidth vote while the GPU is off
+
+When the GPU is suspended its clock is set to 27 MHz. The OPP core matches
+that to the slowest OPP and keeps the bandwidth of that OPP requested for as
+long as the GPU is off. Release the OPP. The next resume sets one again.
+---
+ drivers/gpu/drm/msm/msm_gpu.c | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/msm/msm_gpu.c b/drivers/gpu/drm/msm/msm_gpu.c
+index 831911904..56de3eb0d 100644
+--- a/drivers/gpu/drm/msm/msm_gpu.c
++++ b/drivers/gpu/drm/msm/msm_gpu.c
+@@ -77,8 +77,14 @@ static int disable_clk(struct msm_gpu *gpu)
+ 	 * speed had to be non zero to avoid problems. On newer targets this
+ 	 * will be rounded down to zero anyway so it all works out.
+ 	 */
+-	if (gpu->core_clk)
++	if (gpu->core_clk) {
+ 		dev_pm_opp_set_rate(&gpu->pdev->dev, 27000000);
++		/*
++		 * That rate is matched to the slowest OPP. Drop the OPP, or
++		 * its bandwidth vote stays for as long as the GPU is off.
++		 */
++		dev_pm_opp_set_opp(&gpu->pdev->dev, NULL);
++	}
+ 
+ 	if (gpu->rbbmtimer_clk)
+ 		clk_set_rate(gpu->rbbmtimer_clk, 0);

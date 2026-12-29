@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tommaso Sacchetti <noreply@example.invalid>
+Date: Tue, 29 Dec 2026 15:20:47 +0100
+Subject: [PATCH] arm64: dts: qcom: msm8996-xiaomi-gemini: leave the crypto
+ engine to the secure world
+
+---
+ arch/arm64/boot/dts/qcom/msm8996-xiaomi-gemini.dts | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/msm8996-xiaomi-gemini.dts b/arch/arm64/boot/dts/qcom/msm8996-xiaomi-gemini.dts
+index fbb2363c8..2461145fd 100644
+--- a/arch/arm64/boot/dts/qcom/msm8996-xiaomi-gemini.dts
++++ b/arch/arm64/boot/dts/qcom/msm8996-xiaomi-gemini.dts
+@@ -28,6 +28,15 @@ divclk2_haptics: divclk2 {
+ 	};
+ };
+ 
++/* The secure world uses the engine too, without any coordination */
++&crypto {
++	status = "disabled";
++};
++
++&cryptobam {
++	status = "disabled";
++};
++
+ &apcc_cpr {
+ 	vdd-supply = <&vreg_apc_0p8>;
+ 	status = "okay";

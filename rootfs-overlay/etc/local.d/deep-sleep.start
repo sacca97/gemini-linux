@@ -1,0 +1,5 @@
+#!/bin/sh
+# Core deep sleep freezes this phone (see docs/kernel.md). DEEP_SLEEP=on in /etc/conf.d/deep-sleep allows it.
+[ -r /etc/conf.d/deep-sleep ] && . /etc/conf.d/deep-sleep
+[ "$DEEP_SLEEP" = on ] && exit 0
+for f in /sys/devices/system/cpu/cpu[0-9]*/cpuidle/state[1-9]*/disable; do echo 1 > "$f"; done

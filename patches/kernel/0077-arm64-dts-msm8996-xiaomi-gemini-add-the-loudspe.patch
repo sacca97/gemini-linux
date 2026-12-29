@@ -1,0 +1,95 @@
+From 90acbe0e6ca07bd2d3932a6ce6cb8f09394e0827 Mon Sep 17 00:00:00 2001
+From: Tommaso Sacchetti <noreply@example.invalid>
+Date: Sun, 27 Dec 2026 17:31:24 +0100
+Subject: [PATCH] arm64: dts: msm8996-xiaomi-gemini: add the loudspeaker
+
+The bottom speaker is driven by an NXP TFA9890 at address 0x34 on
+blsp2_i2c3, fed from the quaternary MI2S port (GPIO 58-60, data line 0).
+Its active high reset is PMI8994 GPIO 2.
+
+Describe the amplifier, the pins and the DAI link. The values come from
+the downstream device tree; the chip answers with revision 0x80.
+---
+ .../boot/dts/qcom/msm8996-xiaomi-gemini.dts   | 48 +++++++++++++++++++
+ 1 file changed, 48 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/msm8996-xiaomi-gemini.dts b/arch/arm64/boot/dts/qcom/msm8996-xiaomi-gemini.dts
+index f38c6f576..38a5535dc 100644
+--- a/arch/arm64/boot/dts/qcom/msm8996-xiaomi-gemini.dts
++++ b/arch/arm64/boot/dts/qcom/msm8996-xiaomi-gemini.dts
+@@ -38,6 +38,14 @@ &battery {
+ };
+ 
+ &blsp2_i2c3 {
++	speaker_codec: audio-codec@34 {
++		compatible = "nxp,tfa9890";
++		reg = <0x34>;
++		pinctrl-names = "default";
++		pinctrl-0 = <&spkr_pa_rst_default>;
++		#sound-dai-cells = <0>;
++	};
++
+ 	haptics: drv2604@5a {
+ 		compatible = "ti,drv2604";
+ 		reg = <0x5a>;
+@@ -166,8 +174,32 @@ &slpi_pil {
+ 	firmware-name = "qcom/msm8996/gemini/slpi.mbn";
+ };
+ 
++&q6afedai {
++	dai@22 {
++		reg = <QUATERNARY_MI2S_RX>;
++		qcom,sd-lines = <0>;
++	};
++};
++
+ &sound {
+ 	model = "gemini";
++	pinctrl-names = "default";
++	pinctrl-0 = <&quat_mi2s_default>;
++
++	quat-mi2s-rx-dai-link {
++		link-name = "Speaker";
++		cpu {
++			sound-dai = <&q6afedai QUATERNARY_MI2S_RX>;
++		};
++
++		platform {
++			sound-dai = <&q6routing>;
++		};
++
++		codec {
++			sound-dai = <&speaker_codec>;
++		};
++	};
+ };
+ 
+ &venus {
+@@ -246,6 +278,15 @@ &pmi8994_gpios {
+ 		"NC",			/* GPIO_8  */
+ 		"NC",			/* GPIO_9  */
+ 		"NC";			/* GPIO_10 */
++
++	/* Active high reset of the TFA9890, keep it released */
++	spkr_pa_rst_default: spkr-pa-rst-state {
++		pins = "gpio2";
++		function = PMIC_GPIO_FUNC_NORMAL;
++		output-low;
++		bias-disable;
++		power-source = <PM8994_GPIO_S4>;
++	};
+ };
+ 
+ &tlmm {
+@@ -428,4 +469,11 @@ vibrator_sleep: vibrator-sleep-state {
+ 		drive-strength = <2>;
+ 		bias-disable;
+ 	};
++
++	quat_mi2s_default: quat-mi2s-default-state {
++		pins = "gpio58", "gpio59", "gpio60";
++		function = "qua_mi2s";
++		drive-strength = <8>;
++		bias-disable;
++	};
+ };

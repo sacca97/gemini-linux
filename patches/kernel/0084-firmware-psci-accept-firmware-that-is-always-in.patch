@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tommaso Sacchetti <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 10:20:00 +0100
+Subject: [PATCH] firmware: psci: accept firmware that is always in OSI mode
+
+The PSCI 1.0 firmware of MSM8996 reports support for OS initiated mode, but
+has no SET_SUSPEND_MODE call:
+
+  psci: [Firmware Bug]: failed to set OSI mode: -1
+  CPUidle PSCI: failed to create CPU PM domains ret=-95
+
+The vendor kernel uses OS initiated requests without setting a mode. Go on if
+the call is missing, so that the cluster idle states can be used.
+---
+ drivers/firmware/psci/psci.c | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/drivers/firmware/psci/psci.c b/drivers/firmware/psci/psci.c
+index e73bae6cb..d343b5a74 100644
+--- a/drivers/firmware/psci/psci.c
++++ b/drivers/firmware/psci/psci.c
+@@ -170,6 +170,14 @@ int psci_set_osi_mode(bool enable)
+ 	if (err < 0)
+ 		pr_info(FW_BUG "failed to set %s mode: %d\n",
+ 				enable ? "OSI" : "PC", err);
++
++	/*
++	 * Old Qualcomm firmware reports OSI support but has no call to choose
++	 * the mode: it is always in OSI mode.
++	 */
++	if (enable && err == PSCI_RET_NOT_SUPPORTED)
++		return 0;
++
+ 	return psci_to_linux_errno(err);
+ }
+ 

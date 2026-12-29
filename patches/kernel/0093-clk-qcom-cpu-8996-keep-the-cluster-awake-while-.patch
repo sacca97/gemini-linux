@@ -1,0 +1,163 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tommaso Sacchetti <noreply@example.invalid>
+Date: Tue, 29 Dec 2026 10:11:24 +0100
+Subject: [PATCH] clk: qcom: cpu-8996: keep the cluster awake while the rate
+ changes
+
+The driver lets the hardware switch the clock of a cluster around power
+collapse, but does not keep the CPUs out of it while it changes the rate. The
+vendor kernel does: it limits the idle latency to 1 us and wakes a CPU of the
+cluster first. Do the same.
+
+Also set up the ACD, which guards against voltage droops, from a CPU of its
+own cluster. Until now that happened on whichever CPU changed the rate, so the
+other cluster could run from the ACD output without a set up ACD.
+---
+ drivers/clk/qcom/clk-cpu-8996.c | 62 +++++++++++++++++++++++++++++++--
+ 1 file changed, 59 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/clk/qcom/clk-cpu-8996.c b/drivers/clk/qcom/clk-cpu-8996.c
+index 15084b9b7..9880b5177 100644
+--- a/drivers/clk/qcom/clk-cpu-8996.c
++++ b/drivers/clk/qcom/clk-cpu-8996.c
+@@ -57,10 +57,13 @@
+ #include <linux/io.h>
+ #include <linux/module.h>
+ #include <linux/platform_device.h>
++#include <linux/pm_qos.h>
+ #include <linux/regmap.h>
++#include <linux/smp.h>
+ #include <soc/qcom/kryo-l2-accessors.h>
+ 
+ #include <asm/cputype.h>
++#include <asm/smp_plat.h>
+ 
+ #include "clk-alpha-pll.h"
+ #include "clk-regmap.h"
+@@ -256,6 +259,8 @@ static struct clk_alpha_pll perfcl_alt_pll = {
+ 
+ struct clk_cpu_8996_pmux {
+ 	u32	reg;
++	u32	cluster;
++	struct pm_qos_request qos;
+ 	struct notifier_block nb;
+ 	struct clk_regmap clkr;
+ };
+@@ -381,6 +386,7 @@ static const struct clk_hw *perfcl_pmux_parents[] = {
+ };
+ 
+ static struct clk_cpu_8996_pmux pwrcl_pmux = {
++	.cluster = 0,
+ 	.reg = PWRCL_REG_OFFSET + MUX_OFFSET,
+ 	.nb.notifier_call = cpu_clk_notifier_cb,
+ 	.clkr.hw.init = &(struct clk_init_data) {
+@@ -394,6 +400,7 @@ static struct clk_cpu_8996_pmux pwrcl_pmux = {
+ };
+ 
+ static struct clk_cpu_8996_pmux perfcl_pmux = {
++	.cluster = 1,
+ 	.reg = PERFCL_REG_OFFSET + MUX_OFFSET,
+ 	.nb.notifier_call = cpu_clk_notifier_cb,
+ 	.clkr.hw.init = &(struct clk_init_data) {
+@@ -432,7 +439,13 @@ static struct clk_regmap *cpu_msm8996_clks[] = {
+ 	&perfcl_pmux.clkr,
+ };
+ 
+-static void qcom_cpu_clk_msm8996_acd_init(struct regmap *regmap);
++static void cpu_clk_8996_wake_cluster(struct clk_cpu_8996_pmux *cpuclk,
++				      struct regmap *regmap);
++
++static void cpu_clk_8996_remove_qos(void *data)
++{
++	cpu_latency_qos_remove_request(data);
++}
+ 
+ static int qcom_cpu_clk_msm8996_register_clks(struct device *dev,
+ 					      struct regmap *regmap)
+@@ -471,7 +484,8 @@ static int qcom_cpu_clk_msm8996_register_clks(struct device *dev,
+ 	/* Ensure write goes through before muxes are switched */
+ 	udelay(5);
+ 
+-	qcom_cpu_clk_msm8996_acd_init(regmap);
++	cpu_clk_8996_wake_cluster(&pwrcl_pmux, regmap);
++	cpu_clk_8996_wake_cluster(&perfcl_pmux, regmap);
+ 
+ 	/* Pulse swallower and soft-start settings */
+ 	regmap_write(regmap, PWRCL_REG_OFFSET + PSCTL_OFFSET, 0x00030005);
+@@ -497,6 +511,15 @@ static int qcom_cpu_clk_msm8996_register_clks(struct device *dev,
+ 	clk_prepare_enable(pwrcl_alt_pll.clkr.hw.clk);
+ 	clk_prepare_enable(perfcl_alt_pll.clkr.hw.clk);
+ 
++	cpu_latency_qos_add_request(&pwrcl_pmux.qos, PM_QOS_DEFAULT_VALUE);
++	ret = devm_add_action_or_reset(dev, cpu_clk_8996_remove_qos, &pwrcl_pmux.qos);
++	if (ret)
++		return ret;
++	cpu_latency_qos_add_request(&perfcl_pmux.qos, PM_QOS_DEFAULT_VALUE);
++	ret = devm_add_action_or_reset(dev, cpu_clk_8996_remove_qos, &perfcl_pmux.qos);
++	if (ret)
++		return ret;
++
+ 	devm_clk_notifier_register(dev, pwrcl_pmux.clkr.hw.clk, &pwrcl_pmux.nb);
+ 	devm_clk_notifier_register(dev, perfcl_pmux.clkr.hw.clk, &perfcl_pmux.nb);
+ 
+@@ -542,6 +565,29 @@ static void qcom_cpu_clk_msm8996_acd_init(struct regmap *regmap)
+ 	spin_unlock_irqrestore(&qcom_clk_acd_lock, flags);
+ }
+ 
++static void cpu_clk_8996_acd_init_local(void *regmap)
++{
++	qcom_cpu_clk_msm8996_acd_init(regmap);
++}
++
++/*
++ * Wake a CPU of the cluster and wait for it. It also sets up the ACD if that
++ * is not done yet: the registers can only be reached from the cluster itself.
++ */
++static void cpu_clk_8996_wake_cluster(struct clk_cpu_8996_pmux *cpuclk,
++				      struct regmap *regmap)
++{
++	cpumask_t mask;
++	int cpu;
++
++	cpumask_clear(&mask);
++	for_each_online_cpu(cpu)
++		if (MPIDR_AFFINITY_LEVEL(cpu_logical_map(cpu), 1) == cpuclk->cluster)
++			cpumask_set_cpu(cpu, &mask);
++
++	smp_call_function_any(&mask, cpu_clk_8996_acd_init_local, regmap, 1);
++}
++
+ static bool cpu_clk_8996_leave_acd(struct clk_notifier_data *cnd)
+ {
+ 	return cnd->old_rate >= DIV_2_THRESHOLD &&
+@@ -556,7 +602,15 @@ static int cpu_clk_notifier_cb(struct notifier_block *nb, unsigned long event,
+ 
+ 	switch (event) {
+ 	case PRE_RATE_CHANGE:
+-		qcom_cpu_clk_msm8996_acd_init(cpuclk->clkr.regmap);
++		/*
++		 * The hardware switches the clock by itself when a CPU enters or
++		 * leaves power collapse. Keep the CPUs out of it and one of this
++		 * cluster awake while the rate changes. The limit is for all
++		 * CPUs: the one per device takes a mutex under which devfreq
++		 * changes clocks.
++		 */
++		cpu_latency_qos_update_request(&cpuclk->qos, 1);
++		cpu_clk_8996_wake_cluster(cpuclk, cpuclk->clkr.regmap);
+ 
+ 		/*
+ 		 * Avoid overvolting. clk_core_set_rate_nolock() walks from top
+@@ -576,11 +630,13 @@ static int cpu_clk_notifier_cb(struct notifier_block *nb, unsigned long event,
+ 	case POST_RATE_CHANGE:
+ 		if (cnd->new_rate >= DIV_2_THRESHOLD && cpu_clk_8996_leave_acd(cnd))
+ 			clk_cpu_8996_pmux_set_parent(&cpuclk->clkr.hw, ACD_INDEX);
++		cpu_latency_qos_update_request(&cpuclk->qos, PM_QOS_DEFAULT_VALUE);
+ 		break;
+ 	case ABORT_RATE_CHANGE:
+ 		/* Revert manual change */
+ 		if (cpu_clk_8996_leave_acd(cnd))
+ 			clk_cpu_8996_pmux_set_parent(&cpuclk->clkr.hw, ACD_INDEX);
++		cpu_latency_qos_update_request(&cpuclk->qos, PM_QOS_DEFAULT_VALUE);
+ 		break;
+ 	default:
+ 		break;

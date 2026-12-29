@@ -1,0 +1,50 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tommaso Sacchetti <noreply@example.invalid>
+Date: Sun, 27 Dec 2026 21:35:00 +0100
+Subject: [PATCH] ASoC: qdsp6: q6asm-dai: close a stopped stream in prepare
+
+After an xrun ALSA stops the stream and calls prepare again. The stop
+trigger sets the state to Q6ASM_STREAM_STOPPED, but prepare only closes the
+DSP stream if the state is Q6ASM_STREAM_RUNNING. It then opens a stream that
+is still open, and the DSP refuses with error 9 (already).
+
+The error path frees the audio client without closing the stream, so every
+later open of that PCM fails the same way until the DSP restarts.
+
+Close the stream whenever one is open, as q6asm_dai_close() does.
+
+Seen on a Xiaomi Mi 5: one capture overrun left a microphone unusable until
+the next reboot.
+
+[adapted to Linux 7.4]
+---
+ sound/soc/qcom/qdsp6/q6asm-dai.c | 9 ++++++---
+ 1 file changed, 6 insertions(+), 3 deletions(-)
+
+diff --git a/sound/soc/qcom/qdsp6/q6asm-dai.c b/sound/soc/qcom/qdsp6/q6asm-dai.c
+index 173d947cc..0755672e3 100644
+--- a/sound/soc/qcom/qdsp6/q6asm-dai.c
++++ b/sound/soc/qcom/qdsp6/q6asm-dai.c
+@@ -223,8 +223,11 @@ static int q6asm_dai_prepare(struct snd_soc_component *component,
+ 
+ 	prtd->pcm_count = snd_pcm_lib_period_bytes(substream);
+ 	/* rate and channels are sent to audio driver */
+-	if (prtd->state == Q6ASM_STREAM_RUNNING) {
+-		/* clear the previous setup if any  */
++	if (prtd->state) {
++		/*
++		 * Clear the previous setup if any. A stopped stream is still
++		 * open on the DSP, for example when recovering from an xrun.
++		 */
+ 		ret = q6asm_cmd(prtd->audio_client, prtd->stream_id, CMD_CLOSE);
+ 		if (ret < 0) {
+ 			dev_err(dev, "Failed to close q6asm stream %d\n", prtd->stream_id);
+@@ -240,7 +243,7 @@ static int q6asm_dai_prepare(struct snd_soc_component *component,
+ 
+ 		q6routing_stream_close(soc_prtd->dai_link->id,
+ 					 substream->stream);
+-		prtd->state = Q6ASM_STREAM_STOPPED;
++		prtd->state = Q6ASM_STREAM_IDLE;
+ 	}
+ 
+ 	/* ALSA resets appl_ptr for every prepare, including xrun recovery. */

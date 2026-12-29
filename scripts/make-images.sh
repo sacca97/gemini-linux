@@ -46,6 +46,7 @@ docker run --rm --privileged --security-opt label=disable --user root \
             chown 0:0 /mnt/root/etc/init.d/$svc
             ln -sf /etc/init.d/$svc /mnt/root/etc/runlevels/default/$svc
         done
+        ln -sf /etc/init.d/local /mnt/root/etc/runlevels/default/local   # runs /etc/local.d/deep-sleep.start
         chown 0:0 /mnt/root/usr/local/bin/battery-mode /mnt/root/usr/local/bin/battery-mode.sh /mnt/root/usr/local/bin/wifi-guard.sh /mnt/root/usr/local/bin/usb-guard.sh /mnt/root/usr/local/sbin/usb-prefer-device /mnt/root/etc/conf.d/battery-mode /mnt/root/etc/conf.d/cpucap
         chown -R 0:0 /mnt/root/etc/NetworkManager/conf.d /mnt/root/etc/ssh/sshd_config.d /mnt/root/etc/modprobe.d
         # Wi-Fi board data of this phone (scripts/pull-stock-firmware.sh). Without it ath10k

@@ -1,0 +1,89 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tommaso Sacchetti <noreply@example.invalid>
+Date: Tue, 29 Dec 2026 09:42:48 +0100
+Subject: [PATCH] regulator: qcom_spmi: do not wait on jiffies for the SAW
+
+spmi_saw_set_vdd() runs on CPU 0 with interrupts off and waits until jiffies
+have moved on. If CPU 0 is the one that updates jiffies and the PMIC status
+never matches, the wait has no end. Count 100 steps of 1 us instead, and
+report a voltage that did not arrive, so that the clock is not raised.
+
+[adapted to Linux 7.4]
+---
+ drivers/regulator/qcom_spmi-regulator.c | 33 ++++++++++++++++++-------
+ 1 file changed, 24 insertions(+), 9 deletions(-)
+
+diff --git a/drivers/regulator/qcom_spmi-regulator.c b/drivers/regulator/qcom_spmi-regulator.c
+index 5624a93f0..1b3fe3eab 100644
+--- a/drivers/regulator/qcom_spmi-regulator.c
++++ b/drivers/regulator/qcom_spmi-regulator.c
+@@ -1343,12 +1343,18 @@ static const struct regmap_config saw_regmap_config = {
+ 	.use_raw_spinlock = true,
+ };
+ 
++struct spmi_saw_request {
++	u8 voltage_sel;
++	int ret;
++};
++
+ static void spmi_saw_set_vdd(void *data)
+ {
++	struct spmi_saw_request *req = data;
+ 	u32 vctl, data3, avs_ctl, pmic_sts;
+ 	bool avs_enabled = false;
+-	unsigned long timeout;
+-	u8 voltage_sel = *(u8 *)data;
++	int tries = 100;
++	u8 voltage_sel = req->voltage_sel;
+ 
+ 	regmap_read(saw_regmap, SAW3_AVS_CTL, &avs_ctl);
+ 	regmap_read(saw_regmap, SAW3_VCTL, &vctl);
+@@ -1372,16 +1378,18 @@ static void spmi_saw_set_vdd(void *data)
+ 	regmap_write(saw_regmap, SAW3_VCTL, vctl);
+ 	regmap_write(saw_regmap, SAW3_SPM_PMIC_DATA_3, data3);
+ 
+-	timeout = jiffies + usecs_to_jiffies(100);
++	/* Interrupts are off here: jiffies may stand still, so count instead */
++	req->ret = -ETIMEDOUT;
+ 	do {
+ 		regmap_read(saw_regmap, SAW3_PMIC_STS, &pmic_sts);
+ 		pmic_sts &= SAW3_VCTL_DATA_MASK;
+-		if (pmic_sts == (u32)voltage_sel)
++		if (pmic_sts == (u32)voltage_sel) {
++			req->ret = 0;
+ 			break;
++		}
+ 
+-		cpu_relax();
+-
+-	} while (time_before(jiffies, timeout));
++		udelay(1);
++	} while (--tries);
+ 
+ 	/* After successful voltage change, switch the AVS back on */
+ 	if (avs_enabled) {
+@@ -1398,6 +1406,7 @@ static int
+ spmi_regulator_saw_set_voltage(struct regulator_dev *rdev, unsigned selector)
+ {
+ 	struct spmi_regulator *vreg = rdev_get_drvdata(rdev);
++	struct spmi_saw_request req = {};
+ 	int ret;
+ 	u8 range_sel, voltage_sel;
+ 
+@@ -1412,8 +1421,14 @@ spmi_regulator_saw_set_voltage(struct regulator_dev *rdev, unsigned selector)
+ 	}
+ 
+ 	/* Always do the SAW register writes on the first CPU */
+-	return smp_call_function_single(0, spmi_saw_set_vdd, \
+-					&voltage_sel, true);
++	req.voltage_sel = voltage_sel;
++	ret = smp_call_function_single(0, spmi_saw_set_vdd, &req, true);
++	if (ret)
++		return ret;
++	if (req.ret)
++		dev_err_ratelimited(&rdev->dev, "SAW voltage change timed out\n");
++
++	return req.ret;
+ }
+ 
+ static struct regulator_ops spmi_saw_ops = {};
